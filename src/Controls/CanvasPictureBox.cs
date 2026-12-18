@@ -131,6 +131,16 @@ namespace HalconMatchingApp
                 Math.Max(-maxY, Math.Min(maxY, Pan.Y)));
         }
 
+        // 尺寸变化时丢弃缩放缓存并重绘，避免留下旧的图像片段
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            DisposeRenderCache();
+            IsZooming = false;
+            if (zoomIdleTimer != null) zoomIdleTimer.Stop();
+            Invalidate();
+        }
+
         // 鼠标进入控件时获取输入焦点
         protected override void OnMouseEnter(EventArgs e)
         {
@@ -174,7 +184,7 @@ namespace HalconMatchingApp
                     {
                         pe.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
                         pe.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
-                        pe.Graphics.DrawImage(cacheBitmap, new RectangleF(rect.X, rect.Y, cacheBitmap.Width, cacheBitmap.Height));
+                        pe.Graphics.DrawImage(cacheBitmap, new RectangleF((float)Math.Round(rect.X), (float)Math.Round(rect.Y), cacheBitmap.Width, cacheBitmap.Height));
                     }
                     else if (visible.Width > 0f && visible.Height > 0f)
                     {

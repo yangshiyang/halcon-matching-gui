@@ -149,6 +149,17 @@ namespace HalconMatchingApp
         private CreateSession createSession;
         private TestSession testSession;
 
+        // 启用窗口级双缓冲（WS_EX_COMPOSITED），减少拖动分栏时的闪烁
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ExStyle |= 0x02000000;
+                return cp;
+            }
+        }
+
         // 初始化主窗体界面并加载模板匹配设置
         public MainForm()
         {

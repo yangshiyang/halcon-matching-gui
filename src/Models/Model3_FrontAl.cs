@@ -18,6 +18,8 @@ namespace HalconMatchingApp
                 ModelPath = "D:/modelFiles/template/mydg_frontAl.shm",
                 Preprocess = "gray",
                 DirectMatchOriginal = true,
+                CreateThreshMin = 110, CreateThreshMax = 255, CreateOpenRadius = 0, CreateCloseRadius = 31,
+                TestThreshMin = 0, TestThreshMax = 0, TestOpenRadius = 0, TestCloseRadius = 0,
                 ThreshMin = 110, ThreshMax = 255,
                 SelectFeatures = new string[] { "width" }, SelectMin = new double[] { 1000 }, SelectMax = new double[] { 2000 },
                 CloseMode = "rectangle", CloseRadius = 31, CloseRectWidth = 31, CloseRectHeight = 31,

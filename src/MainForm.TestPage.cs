@@ -97,6 +97,8 @@ namespace HalconMatchingApp
                 if (showFailureRow)
                 {
                     int failIndex = dgvResults.Rows.Add(fileName, "-", "匹配失败", "-", "-", elapsedText);
+                    dgvResults.Rows[failIndex].Cells["Score"].Style.ForeColor = Color.FromArgb(220, 38, 38);
+                    dgvResults.Rows[failIndex].Cells["Score"].Style.SelectionForeColor = Color.FromArgb(220, 38, 38);
                     dgvResults.Rows[failIndex].Tag = rowInfo;
                     if (!string.IsNullOrEmpty(imagePath)) dgvResults.Rows[failIndex].Cells[0].ToolTipText = imagePath;
                     dgvResults.FirstDisplayedScrollingRowIndex = failIndex;
@@ -112,6 +114,11 @@ namespace HalconMatchingApp
                     m.Scale.ToString("F4"),
                     m.AngleDeg.ToString("F2"),
                     elapsedText);
+                if (m.Score < 0.7)
+                {
+                    dgvResults.Rows[rowIndex].Cells["Score"].Style.ForeColor = Color.FromArgb(220, 38, 38);
+                    dgvResults.Rows[rowIndex].Cells["Score"].Style.SelectionForeColor = Color.FromArgb(220, 38, 38);
+                }
                 dgvResults.Rows[rowIndex].Tag = rowInfo;
                 if (!string.IsNullOrEmpty(imagePath)) dgvResults.Rows[rowIndex].Cells[0].ToolTipText = imagePath;
             }

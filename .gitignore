@@ -12,7 +12,6 @@ halcondotnet.dll
 *.hdvp
 
 # Local runtime configuration and logs
-halcon_matching_settings.ini
 startup_error.txt
 self_test_result.txt
 self_test_model.shm

@@ -60,5 +60,13 @@ namespace HalconMatchingApp
         public double ScaleImageMult;
         public double ScaleImageAdd;
         public bool DirectMatchOriginal;
+        public double CreateThreshMin;
+        public double CreateThreshMax;
+        public double CreateOpenRadius;
+        public double CreateCloseRadius;
+        public double TestThreshMin;
+        public double TestThreshMax;
+        public double TestOpenRadius;
+        public double TestCloseRadius;
     }
 }

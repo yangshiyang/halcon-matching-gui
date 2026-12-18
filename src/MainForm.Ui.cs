@@ -120,6 +120,12 @@ namespace HalconMatchingApp
                 Text = "状态: 就绪 | HALCON 20.11.1.0 引擎已加载"
             };
             statusBar.Controls.Add(lblStatus);
+            if (lblTestPixelInfo != null) statusBar.Controls.Add(lblTestPixelInfo);
+            if (lblCreatePixelInfo != null)
+            {
+                lblCreatePixelInfo.Visible = false;
+                statusBar.Controls.Add(lblCreatePixelInfo);
+            }
 
             Controls.Add(pageHost);
             Controls.Add(navBar);
@@ -159,6 +165,8 @@ namespace HalconMatchingApp
             btnNavCreate.BackColor = index == 1 ? active : inactive;
             btnNavTest.ForeColor = index == 0 ? theme.AccentText : theme.TextSecondary;
             btnNavCreate.ForeColor = index == 1 ? theme.AccentText : theme.TextSecondary;
+            if (lblTestPixelInfo != null) lblTestPixelInfo.Visible = index == 0;
+            if (lblCreatePixelInfo != null) lblCreatePixelInfo.Visible = index == 1;
         }
 
         // 把设置按钮固定在导航栏右侧
@@ -395,22 +403,16 @@ namespace HalconMatchingApp
             left.Controls.Add(leftFlow);
 
             Panel center = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
-            Panel pixelBar = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = 26,
-                BackColor = Color.FromArgb(247, 250, 255)
-            };
             lblTestPixelInfo = new Label
             {
-                Dock = DockStyle.Fill,
+                Dock = DockStyle.Right,
+                Width = 320,
                 Text = "像素值: -- | Row: -- Col: --",
                 Font = new Font("Consolas", 9F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(107, 114, 128),
                 TextAlign = ContentAlignment.MiddleRight,
                 Padding = new Padding(0, 0, 8, 0)
             };
-            pixelBar.Controls.Add(lblTestPixelInfo);
             picTestCanvas = new CanvasPictureBox
             {
                 Dock = DockStyle.Fill,
@@ -427,7 +429,6 @@ namespace HalconMatchingApp
             Panel canvasWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 6, 0, 0) };
             canvasWrap.Controls.Add(picTestCanvas);
             center.Controls.Add(canvasWrap);
-            center.Controls.Add(pixelBar);
 
             Panel right = new Panel { Dock = DockStyle.Right, Width = 410, Padding = new Padding(8) };
             TableLayoutPanel rightLayout = new TableLayoutPanel
@@ -693,22 +694,16 @@ namespace HalconMatchingApp
                 Padding = new Padding(8, 0, 8, 0)
             };
             header.Controls.Add(lblCreateStepTitle);
-            Panel pixelBar = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = 26,
-                BackColor = Color.FromArgb(247, 250, 255)
-            };
             lblCreatePixelInfo = new Label
             {
-                Dock = DockStyle.Fill,
+                Dock = DockStyle.Right,
+                Width = 320,
                 Text = "像素值: -- | Row: -- Col: --",
                 Font = new Font("Consolas", 9F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(107, 114, 128),
                 TextAlign = ContentAlignment.MiddleRight,
                 Padding = new Padding(0, 0, 8, 0)
             };
-            pixelBar.Controls.Add(lblCreatePixelInfo);
             picCreateCanvas = new CanvasPictureBox
             {
                 Dock = DockStyle.Fill,
@@ -725,7 +720,6 @@ namespace HalconMatchingApp
             Panel canvasWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 6, 0, 0) };
             canvasWrap.Controls.Add(picCreateCanvas);
             center.Controls.Add(canvasWrap);
-            center.Controls.Add(pixelBar);
             center.Controls.Add(header);
 
             Panel right = new Panel { Dock = DockStyle.Right, Width = 380, Padding = new Padding(8) };

@@ -176,8 +176,8 @@ namespace HalconMatchingApp
             btnSettings.Left = navBar.ClientSize.Width - btnSettings.Width - 10;
         }
 
-        // 创建可拖动的分栏条：拖动时实时调整宽度，拖到边缘可折叠，双击切换折叠/展开
-        private Panel CreateSplitter(DockStyle dock, Panel target, int minExtra)
+        // 创建可拖动的分栏条：拖动时实时调整宽度，小于最小宽度即折叠，双击切换折叠/展开
+        private Panel CreateSplitter(DockStyle dock, Panel target, int minExtra, int minWidth)
         {
             Panel splitter = new Panel
             {
@@ -205,7 +205,9 @@ namespace HalconMatchingApp
                 int delta = Cursor.Position.X - startMouseX;
                 int width = dock == DockStyle.Left ? startWidth + delta : startWidth - delta;
                 int available = splitter.Parent != null ? splitter.Parent.ClientSize.Width : width + minExtra;
-                width = Math.Max(0, Math.Min(width, available - minExtra - splitter.Width));
+                int max = Math.Max(0, available - minExtra - splitter.Width);
+                width = Math.Min(width, max);
+                if (width < minWidth) width = 0;
                 if (target.Width == width) return;
                 target.Width = width;
                 target.PerformLayout();
@@ -216,7 +218,6 @@ namespace HalconMatchingApp
                 if (!dragging) return;
                 dragging = false;
                 splitter.Capture = false;
-                if (target.Width < 24) target.Width = 0;
                 if (target.Width > 0) lastWidth = target.Width;
             };
             splitter.DoubleClick += delegate
@@ -586,8 +587,8 @@ namespace HalconMatchingApp
             rightLayout.Controls.Add(tabs, 0, 2);
             right.Controls.Add(rightLayout);
 
-            Panel splitterLeft = CreateSplitter(DockStyle.Left, left, 560);
-            Panel splitterRight = CreateSplitter(DockStyle.Right, right, 510);
+            Panel splitterLeft = CreateSplitter(DockStyle.Left, left, 560, 260);
+            Panel splitterRight = CreateSplitter(DockStyle.Right, right, 510, 320);
             page.Controls.Add(center);
             page.Controls.Add(splitterRight);
             page.Controls.Add(right);
@@ -795,8 +796,8 @@ namespace HalconMatchingApp
             rightLayout.Controls.Add(grpLog, 0, 1);
             right.Controls.Add(rightLayout);
 
-            Panel splitterLeft = CreateSplitter(DockStyle.Left, left, 530);
-            Panel splitterRight = CreateSplitter(DockStyle.Right, right, 530);
+            Panel splitterLeft = CreateSplitter(DockStyle.Left, left, 530, 260);
+            Panel splitterRight = CreateSplitter(DockStyle.Right, right, 530, 320);
             page.Controls.Add(center);
             page.Controls.Add(splitterRight);
             page.Controls.Add(right);

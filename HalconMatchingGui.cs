@@ -3260,63 +3260,45 @@ namespace HalconMatchingApp
                 {
                     throw new Exception("模型尚未读取，请先执行读取形状模板步骤。");
                 }
-                HObject findImage = null;
-                bool temp = false;
-                try
+                HObject src;
+                if (profile.FindSource == "bin")
                 {
-                    HObject src;
-                    if (profile.FindSource == "bin")
-                    {
-                        src = s.BinImage;
-                    }
-                    else if (profile.FindSource == "image_scaled")
-                    {
-                        if (s.ScaledImage == null)
-                        {
-                            throw new Exception("缩放图像尚未生成，请先执行缩放图像步骤。");
-                        }
-                        src = s.ScaledImage;
-                    }
-                    else
-                    {
-                        src = s.Image;
-                    }
-                    bool grayTemp;
-                    HObject graySrc = EnsureGrayImage(src, out grayTemp);
-                    if (grayTemp)
-                    {
-                        if (temp) DisposeHObjects(findImage);
-                        findImage = graySrc;
-                        temp = true;
-                        src = graySrc;
-                    }
-                    if (p.ScaleMin <= 0 || p.ScaleMax < p.ScaleMin)
-                    {
-                        throw new Exception(string.Format("匹配尺度范围无效：ScaleMin={0}，ScaleMax={1}，必须满足 0 < ScaleMin <= ScaleMax。", p.ScaleMin, p.ScaleMax));
-                    }
-                    HOperatorSet.FindScaledShapeModel(
-                        src,
-                        s.ModelID,
-                        new HTuple(p.AngleStartDeg).TupleRad(),
-                        new HTuple(p.AngleExtentDeg).TupleRad(),
-                        new HTuple(p.ScaleMin),
-                        new HTuple(p.ScaleMax),
-                        p.MinScore,
-                        p.NumMatches,
-                        p.MaxOverlap,
-                        profile.FindSubPixel,
-                        ParseNumLevelsTuple(p.NumLevels),
-                        p.Greediness,
-                        out s.Rows,
-                        out s.Columns,
-                        out s.Angles,
-                        out s.Scales,
-                        out s.Scores);
+                    src = s.BinImage;
                 }
-                finally
+                else if (profile.FindSource == "image_scaled")
                 {
-                    if (temp) DisposeHObjects(findImage);
+                    if (s.ScaledImage == null)
+                    {
+                        throw new Exception("缩放图像尚未生成，请先执行缩放图像步骤。");
+                    }
+                    src = s.ScaledImage;
                 }
+                else
+                {
+                    src = s.Image;
+                }
+                if (p.ScaleMin <= 0 || p.ScaleMax < p.ScaleMin)
+                {
+                    throw new Exception(string.Format("匹配尺度范围无效：ScaleMin={0}，ScaleMax={1}，必须满足 0 < ScaleMin <= ScaleMax。", p.ScaleMin, p.ScaleMax));
+                }
+                HOperatorSet.FindScaledShapeModel(
+                    src,
+                    s.ModelID,
+                    new HTuple(p.AngleStartDeg).TupleRad(),
+                    new HTuple(p.AngleExtentDeg).TupleRad(),
+                    new HTuple(p.ScaleMin),
+                    new HTuple(p.ScaleMax),
+                    p.MinScore,
+                    p.NumMatches,
+                    p.MaxOverlap,
+                    profile.FindSubPixel,
+                    ParseNumLevelsTuple(p.NumLevels),
+                    p.Greediness,
+                    out s.Rows,
+                    out s.Columns,
+                    out s.Angles,
+                    out s.Scales,
+                    out s.Scores);
                 s.Matches.Clear();
                 int matchCount = (s.Scores != null) ? s.Scores.Length : 0;
                 for (int i = 0; i < matchCount; i++)

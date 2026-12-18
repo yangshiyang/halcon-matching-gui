@@ -16,7 +16,7 @@ using HalconDotNet;
 
 namespace HalconMatchingApp
 {
-    public class MainForm : Form
+    public partial class MainForm : Form
     {
         private static readonly string[] CreateStepNames = new string[]
         {
@@ -390,7 +390,9 @@ namespace HalconMatchingApp
                     dlg.SelectedPath = txtImageDir.Text.Replace('/', '\\');
                     if (dlg.ShowDialog() == DialogResult.OK)
                     {
-                        txtImageDir.Text = dlg.SelectedPath.Replace('\\', '/');
+                        string selectedDir = dlg.SelectedPath.Replace('\\', '/');
+                        if (currentProfile != null) currentProfile.TestImageDir = selectedDir;
+                        txtImageDir.Text = selectedDir;
                         RefreshFileList();
                         SaveSettings();
                         if (!isBusy && lstImages.SelectedItem != null) await RunTestStepsAsync(1);
@@ -923,7 +925,12 @@ namespace HalconMatchingApp
         {
             EventHandler saveHandler = delegate { SaveSettings(); };
             txtTrainImage.TextChanged += saveHandler;
-            txtImageDir.TextChanged += saveHandler;
+            txtImageDir.TextChanged += delegate
+            {
+                if (loadingSettings) return;
+                if (currentProfile != null) currentProfile.TestImageDir = txtImageDir.Text.Trim().Replace('\\', '/');
+                SaveSettings();
+            };
             txtCreateModelPath.TextChanged += saveHandler;
             txtTestModelPath.TextChanged += saveHandler;
 
@@ -965,6 +972,7 @@ namespace HalconMatchingApp
                 for (int i = 0; i < ModelProfiles.Length; i++)
                 {
                     sb.AppendLine("ModelName" + ModelProfiles[i].Id + "=" + CleanSettingValue(ModelProfiles[i].DisplayName));
+                    sb.AppendLine("TestImageDir" + ModelProfiles[i].Id + "=" + CleanSettingValue(ModelProfiles[i].TestImageDir));
                 }
                 sb.AppendLine("TrainImagePath=" + CleanSettingValue(txtTrainImage.Text));
                 sb.AppendLine("ModelPath=" + CleanSettingValue(txtCreateModelPath.Text));
@@ -1065,6 +1073,11 @@ namespace HalconMatchingApp
                     if (map.TryGetValue("ModelName" + ModelProfiles[i].Id, out savedName) && !string.IsNullOrEmpty(savedName))
                     {
                         ModelProfiles[i].DisplayName = savedName.Trim();
+                    }
+                    string savedDir;
+                    if (map.TryGetValue("TestImageDir" + ModelProfiles[i].Id, out savedDir) && !string.IsNullOrEmpty(savedDir))
+                    {
+                        ModelProfiles[i].TestImageDir = savedDir.Trim();
                     }
                 }
                 ApplySettingText(map, "TrainImagePath", txtTrainImage);
@@ -1381,118 +1394,11 @@ namespace HalconMatchingApp
         {
             return new ModelProfile[]
             {
-                new ModelProfile
-                {
-                    Id = "1", DisplayName = "极柱正面Lanmo",
-                    SourceFile = "模板匹配_铆压顶盖_极柱正面Lanmo.hdev",
-                    TrainImagePath = "F:/瑞德丰盖板六面检/铆压顶盖/图片/29265/调试图/极柱正面/模板匹配/photo/Main.IMAGE_ID_Line2.jpg",
-                    TestImageDir = "F:/瑞德丰盖板六面检/铆压顶盖/图片/29265/调试图/极柱正面/12.14/49#铆压顶盖-极柱正面蓝膜破损图-29265-1214/蓝膜破损/0CPTA-783000228426121449001697_112046151/photo",
-                    ModelPath = "D:/modelFiles/template/mydg_frontLanmo.shm",
-                    Preprocess = "split",
-                    ThreshMin = 0, ThreshMax = 135,
-                    SelectFeatures = new string[] { "area" }, SelectMin = new double[] { 600000 }, SelectMax = new double[] { 1500000 },
-                    CloseMode = "rectangle", CloseRadius = 5, CloseRectWidth = 5, CloseRectHeight = 5,
-                    HasOpening = true, OpenMode = "rectangle", OpenRadius = 15, OpenRectWidth = 15, OpenRectHeight = 15,
-                    FillUpCreate = false, FillUpTest = true,
-                    ModelNumLevels = 7, ModelAngleStartDeg = 0, ModelAngleExtentDeg = 360,
-                    ModelAngleStepAuto = false, ModelAngleStepRad = 0.1348 * Math.PI / 180.0,
-                    ModelScaleMin = 0.92, ModelScaleMax = 1.08, ModelScaleStepAuto = true,
-                    ModelOptimizationAuto = true, ModelMetric = "ignore_color_polarity",
-                    ModelContrast = new double[] { 10, 11, 4 }, ModelMinContrast = 3,
-                    FindAngleStartDeg = 0, FindAngleExtentDeg = 85, FindScaleMin = 0.92, FindScaleMax = 1.08,
-                    FindMinScore = 0.20, FindNumMatches = 1, FindMaxOverlap = 0.75, FindSubPixel = "least_squares",
-                    FindNumLevels = "7,1", FindGreediness = 0.75, FindSource = "bin", FindScaleImageMult = 0
-                },
-                new ModelProfile
-                {
-                    Id = "2", DisplayName = "极柱正面Cu",
-                    SourceFile = "模板匹配_铆压顶盖__极柱正面Cu.hdev",
-                    TrainImagePath = "F:/瑞德丰盖板六面检/铆压顶盖/图片/29265/调试图/极柱正面/模板匹配/photo/Main.IMAGE_ID_Line1.jpg",
-                    TestImageDir = "F:/瑞德丰盖板六面检/铆压顶盖/图片/29265/调试图/极柱正面/12.4/62#铆压顶盖-极柱正面批量过检图-29265-1205/铆压盖板检测机_极柱正面/0CPTA-783000228426120562000577/photo",
-                    ModelPath = "D:/modelFiles/template/mydg_frontCu.shm",
-                    Preprocess = "split",
-                    ThreshMin = 105, ThreshMax = 255,
-                    SelectFeatures = new string[] { "width", "area" }, SelectMin = new double[] { 900, 100000 }, SelectMax = new double[] { 2000, 10000000 },
-                    CloseMode = "rectangle", CloseRadius = 21, CloseRectWidth = 21, CloseRectHeight = 21,
-                    HasOpening = false, OpenMode = "rectangle", OpenRadius = 0,
-                    FillUpCreate = true, FillUpTest = true,
-                    ModelNumLevels = 7, ModelAngleStartDeg = 0, ModelAngleExtentDeg = 360,
-                    ModelAngleStepAuto = false, ModelAngleStepRad = 0.1404 * Math.PI / 180.0,
-                    ModelScaleMin = 0.93, ModelScaleMax = 1.07, ModelScaleStepAuto = true,
-                    ModelOptimizationAuto = true, ModelMetric = "use_polarity",
-                    ModelContrast = new double[] { 2, 3, 4 }, ModelMinContrast = 2,
-                    FindAngleStartDeg = 0, FindAngleExtentDeg = 80, FindScaleMin = 0.93, FindScaleMax = 1.07,
-                    FindMinScore = 0.20, FindNumMatches = 1, FindMaxOverlap = 0.5, FindSubPixel = "least_squares",
-                    FindNumLevels = "7,1", FindGreediness = 0.75, FindSource = "image_scaled", FindScaleImageMult = 2,
-                    ScaleImageMult = 2, ScaleImageAdd = 0
-                },
-                new ModelProfile
-                {
-                    Id = "3", DisplayName = "极柱正面Al",
-                    SourceFile = "模板匹配_铆压顶盖__极柱正面Al.hdev",
-                    TrainImagePath = "F:/瑞德丰盖板六面检/铆压顶盖/图片/29265/调试图/极柱正面/模板匹配/photo/Main.IMAGE_ID_Line3.jpg",
-                    TestImageDir = "F:/瑞德丰盖板六面检/铆压顶盖/图片/29265/调试图/极柱正面/11.20/61#铆压顶盖-极柱正面过检图-29265-1120/0CPTA-783000228426111961003566/photo",
-                    ModelPath = "D:/modelFiles/template/mydg_frontAl.shm",
-                    Preprocess = "gray",
-                    ThreshMin = 110, ThreshMax = 255,
-                    SelectFeatures = new string[] { "width" }, SelectMin = new double[] { 1000 }, SelectMax = new double[] { 2000 },
-                    CloseMode = "rectangle", CloseRadius = 31, CloseRectWidth = 31, CloseRectHeight = 31,
-                    HasOpening = false, OpenMode = "rectangle", OpenRadius = 0,
-                    FillUpCreate = false, FillUpTest = false,
-                    ModelNumLevels = 7, ModelAngleStartDeg = 0, ModelAngleExtentDeg = 360,
-                    ModelAngleStepAuto = false, ModelAngleStepRad = 0.1277 * Math.PI / 180.0,
-                    ModelScaleMin = 0.94, ModelScaleMax = 1.06, ModelScaleStepAuto = true,
-                    ModelOptimizationAuto = true, ModelMetric = "use_polarity",
-                    ModelContrast = new double[] { 10, 11, 4 }, ModelMinContrast = 3,
-                    FindAngleStartDeg = 0, FindAngleExtentDeg = 80, FindScaleMin = 0.94, FindScaleMax = 1.06,
-                    FindMinScore = 0.20, FindNumMatches = 1, FindMaxOverlap = 0.5, FindSubPixel = "least_squares",
-                    FindNumLevels = "7,1", FindGreediness = 0.75, FindSource = "image", FindScaleImageMult = 0
-                },
-                new ModelProfile
-                {
-                    Id = "4", DisplayName = "极柱背面Al",
-                    SourceFile = "模板匹配_铆压顶盖_极柱背面Al.hdev",
-                    TrainImagePath = "F:/瑞德丰盖板六面检/铆压顶盖/图片/29265/极柱背面/模板匹配/photo/Main.IMAGE_ID_Line2.jpg",
-                    TestImageDir = "F:/瑞德丰盖板六面检/铆压顶盖/图片/29265/极柱背面/模板匹配/photo",
-                    ModelPath = "D:/modelFiles/template/mydg_backAl.shm",
-                    Preprocess = "gray",
-                    ThreshMin = 90, ThreshMax = 255,
-                    SelectFeatures = new string[] { "width" }, SelectMin = new double[] { 1000 }, SelectMax = new double[] { 2000 },
-                    CloseMode = "rectangle", CloseRadius = 4, CloseRectWidth = 4, CloseRectHeight = 4,
-                    HasOpening = true, OpenMode = "rectangle", OpenRadius = 4, OpenRectWidth = 4, OpenRectHeight = 4,
-                    FillUpCreate = false, FillUpTest = false,
-                    ModelNumLevels = 8, ModelAngleStartDeg = 0, ModelAngleExtentDeg = 360,
-                    ModelAngleStepAuto = false, ModelAngleStepRad = 0.1149 * Math.PI / 180.0,
-                    ModelScaleMin = 0.9, ModelScaleMax = 1.1, ModelScaleStepAuto = false, ModelScaleStep = 0.002,
-                    ModelOptimizationAuto = false, ModelOptimization = new string[] { "point_reduction_high", "no_pregeneration" },
-                    ModelMetric = "use_polarity",
-                    ModelContrast = new double[] { 10, 11, 4 }, ModelMinContrast = 3,
-                    FindAngleStartDeg = 0, FindAngleExtentDeg = 360, FindScaleMin = 0.9, FindScaleMax = 1.1,
-                    FindMinScore = 0.30, FindNumMatches = 1, FindMaxOverlap = 0.5, FindSubPixel = "least_squares",
-                    FindNumLevels = "7", FindGreediness = 0.9, FindSource = "image", FindScaleImageMult = 0
-                },
-                new ModelProfile
-                {
-                    Id = "5", DisplayName = "极柱背面Cu",
-                    SourceFile = "模板匹配_铆压顶盖__极柱背面Cu.hdev",
-                    TrainImagePath = "F:/瑞德丰盖板六面检/铆压顶盖/图片/29265/极柱背面/模板匹配/photo/Main.IMAGE_ID_Line1.jpg",
-                    TestImageDir = "F:/瑞德丰盖板六面检/铆压顶盖/图片/29265/极柱背面/模板匹配/photo",
-                    ModelPath = "D:/modelFiles/template/mydg_backCu.shm",
-                    Preprocess = "gray",
-                    ThreshMin = 110, ThreshMax = 255,
-                    SelectFeatures = new string[] { "width" }, SelectMin = new double[] { 1000 }, SelectMax = new double[] { 2000 },
-                    CloseMode = "rectangle", CloseRadius = 7, CloseRectWidth = 7, CloseRectHeight = 7,
-                    HasOpening = true, OpenMode = "rectangle", OpenRadius = 4, OpenRectWidth = 4, OpenRectHeight = 4,
-                    FillUpCreate = false, FillUpTest = false,
-                    ModelNumLevels = 7, ModelAngleStartDeg = 0, ModelAngleExtentDeg = 360,
-                    ModelAngleStepAuto = true,
-                    ModelScaleMin = 0.9, ModelScaleMax = 1.1, ModelScaleStepAuto = true,
-                    ModelOptimizationAuto = true, ModelMetric = "ignore_color_polarity",
-                    ModelContrast = new double[] { 2, 3, 4 }, ModelMinContrast = 2,
-                    FindAngleStartDeg = 0, FindAngleExtentDeg = 28, FindScaleMin = 0.9, FindScaleMax = 1.1,
-                    FindMinScore = 0.20, FindNumMatches = 1, FindMaxOverlap = 0.9, FindSubPixel = "least_squares",
-                    FindNumLevels = "8,1", FindGreediness = 0.75, FindSource = "image", FindScaleImageMult = 0
-                }
+                BuildModel1LanmoProfile(),
+                BuildModel2FrontCuProfile(),
+                BuildModel3FrontAlProfile(),
+                BuildModel4BackAlProfile(),
+                BuildModel5BackCuProfile()
             };
         }
 
@@ -1643,7 +1549,7 @@ namespace HalconMatchingApp
                     }
                     if (!metricFound) cmbCModelMetric.SelectedIndex = 0;
                 }
-                if (profile.Id == "1")
+                if (!profile.DirectMatchOriginal)
                 {
                     SetNumValue(numTThreshMin, profile.ThreshMin);
                     SetNumValue(numTThreshMax, profile.ThreshMax);
@@ -1657,11 +1563,11 @@ namespace HalconMatchingApp
                     SetNumValue(numTOpenRadius, 0);
                     SetNumValue(numTCloseRadius, 0);
                 }
-                SetNumValue(numTScaleImageMult, profile.Id == "2" ? profile.ScaleImageMult : 1);
-                SetNumValue(numTScaleImageAdd, profile.Id == "2" ? profile.ScaleImageAdd : 0);
+                SetNumValue(numTScaleImageMult, profile.ScaleImageMult > 0 ? profile.ScaleImageMult : 1);
+                SetNumValue(numTScaleImageAdd, profile.ScaleImageMult > 0 ? profile.ScaleImageAdd : 0);
                 if (grpTestScaleImage != null)
                 {
-                    grpTestScaleImage.Visible = profile.Id == "2";
+                    grpTestScaleImage.Visible = profile.ScaleImageMult > 0;
                     if (grpTestScaleImage.Parent != null) grpTestScaleImage.Parent.PerformLayout();
                 }
 
@@ -1753,10 +1659,10 @@ namespace HalconMatchingApp
         {
             ModelProfile mp = currentProfile != null ? currentProfile : ModelProfiles[0];
             List<TestStepDef> plan = new List<TestStepDef>();
-            if (mp.Id != "1")
+            if (mp.DirectMatchOriginal)
             {
                 plan.Add(new TestStepDef { Kind = TestStepKind.ReadPreprocess, Name = "读取测试图 (read_image，直接匹配原图)" });
-                if (mp.Id == "2")
+                if (mp.ScaleImageMult > 0)
                 {
                     plan.Add(new TestStepDef { Kind = TestStepKind.ScaleImage, Name = "缩放图像 (scale_image)" });
                 }
@@ -3111,7 +3017,7 @@ namespace HalconMatchingApp
                 int channelCount = (s.Channels != null && s.Channels.Length > 0) ? s.Channels[0].I : 0;
                 DisposeHObjects(s.Image1, s.Image2, s.Image3, s.ScaledImage);
                 s.Image1 = null; s.Image2 = null; s.Image3 = null; s.ScaledImage = null;
-                if (profile.Id != "1")
+                if (profile.DirectMatchOriginal)
                 {
                     HOperatorSet.GetImageSize(s.Image, out s.Width, out s.Height);
                     if (channelCount >= 3)
@@ -3427,9 +3333,10 @@ namespace HalconMatchingApp
                 }
                 if (buildPreview)
                 {
-                    HObject displayBase = (profile.Id == "1" && s.BinImage != null) ? (HObject)s.BinImage : s.Image;
+                    bool useBinBase = profile.FindSource == "bin" && s.BinImage != null;
+                    HObject displayBase = useBinBase ? (HObject)s.BinImage : s.Image;
                     result.Bitmap = HObjectToBitmap(displayBase);
-                    result.PixelData = profile.Id == "1" ? ExtractSingleChannelPixelData(result.Bitmap) : s.OriginalPixelData;
+                    result.PixelData = useBinBase ? ExtractSingleChannelPixelData(result.Bitmap) : s.OriginalPixelData;
                     result.Bitmap = DrawOverlaysOnBitmap(result.Bitmap, null, null, s.Matches, Color.Lime);
                 }
                 result.Log = string.Format("find_scaled_shape_model 完成（型号 {0}，搜索源: {1}），匹配数量: {2}{3}",
@@ -4942,6 +4849,7 @@ namespace HalconMatchingApp
             public double FindScaleImageMult;
             public double ScaleImageMult;
             public double ScaleImageAdd;
+            public bool DirectMatchOriginal;
         }
 
         private class CreateStepParams

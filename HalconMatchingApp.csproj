@@ -44,6 +44,11 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="HalconMatchingGui.cs" />
+    <Compile Include="Models\Model1_Lanmo.cs" />
+    <Compile Include="Models\Model2_FrontCu.cs" />
+    <Compile Include="Models\Model3_FrontAl.cs" />
+    <Compile Include="Models\Model4_BackAl.cs" />
+    <Compile Include="Models\Model5_BackCu.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

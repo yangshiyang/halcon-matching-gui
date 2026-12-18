@@ -27,6 +27,11 @@ $srcFile = Join-Path $workDir "HalconMatchingGui.cs"
 if (-not (Test-Path -LiteralPath $srcFile)) {
     throw "Cannot find source file: $srcFile"
 }
+$srcFiles = @($srcFile)
+$modelsDir = Join-Path $workDir "Models"
+if (Test-Path -LiteralPath $modelsDir) {
+    $srcFiles += Get-ChildItem -LiteralPath $modelsDir -Filter "*.cs" | Sort-Object Name | Select-Object -ExpandProperty FullName
+}
 
 $outAsciiExe = Join-Path $workDir "HalconMatchingApp.exe"
 
@@ -37,7 +42,7 @@ Write-Host "Using HalconDotNet: $halconDll"
     "/out:$outAsciiExe" `
     "/r:$halconDll" `
     /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
-    $srcFile
+    $srcFiles
 
 if ($LASTEXITCODE -ne 0) {
     throw "csc.exe compilation failed with exit code $LASTEXITCODE"

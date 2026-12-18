@@ -23,7 +23,8 @@
 
 ## 目录说明
 
-- `HalconMatchingGui.cs`：C# WinForms 主程序源码
+- `HalconMatchingGui.cs`：C# WinForms 主程序公共逻辑源码
+- `Models/`：按型号拆分的 C# 源码（Model1_Lanmo / Model2_FrontCu / Model3_FrontAl / Model4_BackAl / Model5_BackCu）
 - `HalconMatchingApp.sln` / `HalconMatchingApp.csproj`：Visual Studio 2019 解决方案与项目文件
 - `build_exe.ps1` / `build_exe.bat`：编译脚本，生成 `HalconMatchingApp.exe`
 - `模板匹配_铆压_极柱正面Lanmo.hdev`：参考 HALCON 脚本

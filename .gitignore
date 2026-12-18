@@ -1,9 +1,9 @@
 # Build outputs
+out/
 *.exe
 *.pdb
 bin/
 obj/
-build/
 release/
 
 # HALCON binary assets

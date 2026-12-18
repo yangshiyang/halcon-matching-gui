@@ -1,0 +1,506 @@
+// 主窗体（部分类）：参数持久化与型号配置。
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Windows.Forms;
+
+namespace HalconMatchingApp
+{
+    public partial class MainForm
+    {
+        private void BindModelPathSync()
+        {
+            txtCreateModelPath.TextChanged += delegate
+            {
+                if (syncingModelPaths) return;
+                syncingModelPaths = true;
+                txtTestModelPath.Text = txtCreateModelPath.Text;
+                syncingModelPaths = false;
+            };
+            txtTestModelPath.TextChanged += delegate
+            {
+                if (syncingModelPaths) return;
+                syncingModelPaths = true;
+                txtCreateModelPath.Text = txtTestModelPath.Text;
+                syncingModelPaths = false;
+            };
+            txtTestModelPath.Text = txtCreateModelPath.Text;
+        }
+
+        private void AttachSettingsAutoSave()
+        {
+            EventHandler saveHandler = delegate { SaveSettings(); };
+            txtTrainImage.TextChanged += saveHandler;
+            txtImageDir.TextChanged += delegate
+            {
+                if (loadingSettings) return;
+                if (currentProfile != null) currentProfile.TestImageDir = txtImageDir.Text.Trim().Replace('\\', '/');
+                SaveSettings();
+            };
+            txtCreateModelPath.TextChanged += saveHandler;
+            txtTestModelPath.TextChanged += saveHandler;
+
+            if (cmbCModelMetric != null)
+            {
+                cmbCModelMetric.SelectedIndexChanged += saveHandler;
+            }
+            NumericUpDown[] numericControls = new NumericUpDown[]
+            {
+                numCThreshMin, numCThreshMax, numCOpenRadius, numCCloseRadius,
+                numCModelLevels, numCModelAngleStart, numCModelAngleExtent, numCModelScaleMin, numCModelScaleMax,
+                numCRoiRow1, numCRoiCol1, numCRoiRow2, numCRoiCol2,
+                numTThreshMin, numTThreshMax, numTOpenRadius, numTCloseRadius,
+                numTScaleImageMult, numTScaleImageAdd,
+                numTRoiRow1, numTRoiCol1, numTRoiRow2, numTRoiCol2,
+                numTAngleStart, numTAngleExtent, numTScaleMin, numTScaleMax,
+                numTMinScore, numTNumMatches, numTMaxOverlap, numTNumLevels, numTGreediness
+            };
+            foreach (NumericUpDown ctrl in numericControls)
+            {
+                if (ctrl != null) ctrl.ValueChanged += saveHandler;
+            }
+        }
+
+        private static string CleanSettingValue(string value)
+        {
+            if (value == null) return "";
+            return value.Replace("\r", " ").Replace("\n", " ");
+        }
+
+        private void SaveSettings()
+        {
+            if (loadingSettings || string.IsNullOrEmpty(settingsPath) || txtTrainImage == null) return;
+            try
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.AppendLine("Version=1");
+                sb.AppendLine("ModelId=" + (currentProfile != null ? currentProfile.Id : "1"));
+                for (int i = 0; i < ModelProfiles.Length; i++)
+                {
+                    sb.AppendLine("ModelName" + ModelProfiles[i].Id + "=" + CleanSettingValue(ModelProfiles[i].DisplayName));
+                    sb.AppendLine("TestImageDir" + ModelProfiles[i].Id + "=" + CleanSettingValue(ModelProfiles[i].TestImageDir));
+                }
+                sb.AppendLine("TrainImagePath=" + CleanSettingValue(txtTrainImage.Text));
+                sb.AppendLine("ModelPath=" + CleanSettingValue(txtCreateModelPath.Text));
+                sb.AppendLine("ImageDir=" + CleanSettingValue(txtImageDir.Text));
+                sb.AppendLine("BatchKeyword=" + (cmbBatchKeyword != null && cmbBatchKeyword.SelectedItem != null ? cmbBatchKeyword.SelectedItem.ToString() : "全部"));
+                sb.AppendLine("SelectedTestImage=" + CleanSettingValue(currentTestImagePath));
+
+                sb.AppendLine("CreateThreshMin=" + numCThreshMin.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("CreateThreshMax=" + numCThreshMax.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("CreateOpenRadius=" + numCOpenRadius.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("CreateCloseRadius=" + numCCloseRadius.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("CreateModelNumLevels=" + numCModelLevels.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("CreateModelAngleStart=" + numCModelAngleStart.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("CreateModelAngleExtent=" + numCModelAngleExtent.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("CreateModelScaleMin=" + numCModelScaleMin.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("CreateModelScaleMax=" + numCModelScaleMax.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("CreateModelMetric=" + (cmbCModelMetric.SelectedItem != null ? cmbCModelMetric.SelectedItem.ToString() : "use_polarity"));
+                sb.AppendLine("CreateRoiRow1=" + numCRoiRow1.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("CreateRoiCol1=" + numCRoiCol1.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("CreateRoiRow2=" + numCRoiRow2.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("CreateRoiCol2=" + numCRoiCol2.Value.ToString(CultureInfo.InvariantCulture));
+
+                sb.AppendLine("TestThreshMin=" + numTThreshMin.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestThreshMax=" + numTThreshMax.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestOpenRadius=" + numTOpenRadius.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestCloseRadius=" + numTCloseRadius.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestScaleImageMult=" + numTScaleImageMult.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestScaleImageAdd=" + numTScaleImageAdd.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestRoiRow1=" + numTRoiRow1.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestRoiCol1=" + numTRoiCol1.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestRoiRow2=" + numTRoiRow2.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestRoiCol2=" + numTRoiCol2.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestAngleStart=" + numTAngleStart.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestAngleExtent=" + numTAngleExtent.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestScaleMin=" + numTScaleMin.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestScaleMax=" + numTScaleMax.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestMinScore=" + numTMinScore.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestNumMatches=" + numTNumMatches.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestMaxOverlap=" + numTMaxOverlap.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestNumLevels=" + numTNumLevels.Value.ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("TestGreediness=" + numTGreediness.Value.ToString(CultureInfo.InvariantCulture));
+
+                File.WriteAllText(settingsPath, sb.ToString(), new UTF8Encoding(false));
+            }
+            catch
+            {
+            }
+        }
+
+        private static void ApplySettingText(Dictionary<string, string> map, string key, TextBox box)
+        {
+            string value;
+            if (map.TryGetValue(key, out value)) box.Text = value;
+        }
+
+        private static void ApplySettingNumber(Dictionary<string, string> map, string key, NumericUpDown ctrl)
+        {
+            string text;
+            if (!map.TryGetValue(key, out text)) return;
+            decimal value;
+            if (!decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out value)) return;
+            if (value < ctrl.Minimum) value = ctrl.Minimum;
+            if (value > ctrl.Maximum) value = ctrl.Maximum;
+            ctrl.Value = value;
+        }
+
+        private void LoadSettings()
+        {
+            loadingSettings = true;
+            try
+            {
+                if (!File.Exists(settingsPath))
+                {
+                    createRoi = ReadRoiControls(numCRoiRow1, numCRoiCol1, numCRoiRow2, numCRoiCol2);
+                    testRoi = ReadRoiControls(numTRoiRow1, numTRoiCol1, numTRoiRow2, numTRoiCol2);
+                    return;
+                }
+                Dictionary<string, string> map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                string[] lines = File.ReadAllLines(settingsPath, Encoding.UTF8);
+                foreach (string line in lines)
+                {
+                    if (string.IsNullOrEmpty(line)) continue;
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0) continue;
+                    string key = line.Substring(0, eq).Trim();
+                    string value = line.Substring(eq + 1);
+                    map[key] = value;
+                }
+
+                string modelIdValue;
+                if (map.TryGetValue("ModelId", out modelIdValue) && !string.IsNullOrEmpty(modelIdValue))
+                {
+                    pendingModelId = modelIdValue.Trim();
+                }
+                for (int i = 0; i < ModelProfiles.Length; i++)
+                {
+                    string savedName;
+                    if (map.TryGetValue("ModelName" + ModelProfiles[i].Id, out savedName) && !string.IsNullOrEmpty(savedName))
+                    {
+                        ModelProfiles[i].DisplayName = savedName.Trim();
+                    }
+                    string savedDir;
+                    if (map.TryGetValue("TestImageDir" + ModelProfiles[i].Id, out savedDir) && !string.IsNullOrEmpty(savedDir))
+                    {
+                        ModelProfiles[i].TestImageDir = savedDir.Trim();
+                    }
+                }
+                ApplySettingText(map, "TrainImagePath", txtTrainImage);
+                ApplySettingText(map, "ModelPath", txtCreateModelPath);
+                ApplySettingText(map, "ModelPath", txtTestModelPath);
+                ApplySettingText(map, "ImageDir", txtImageDir);
+                string batchKeywordValue;
+                if (cmbBatchKeyword != null && map.TryGetValue("BatchKeyword", out batchKeywordValue) && !string.IsNullOrEmpty(batchKeywordValue))
+                {
+                    for (int i = 0; i < cmbBatchKeyword.Items.Count; i++)
+                    {
+                        if (string.Equals(cmbBatchKeyword.Items[i].ToString(), batchKeywordValue, StringComparison.Ordinal))
+                        {
+                            cmbBatchKeyword.SelectedIndex = i;
+                            break;
+                        }
+                    }
+                }
+                string selectedImage;
+                if (map.TryGetValue("SelectedTestImage", out selectedImage))
+                {
+                    pendingSelectedTestImage = selectedImage;
+                }
+
+                ApplySettingNumber(map, "CreateThreshMin", numCThreshMin);
+                ApplySettingNumber(map, "CreateThreshMax", numCThreshMax);
+                ApplySettingNumber(map, "CreateOpenRadius", numCOpenRadius);
+                ApplySettingNumber(map, "CreateCloseRadius", numCCloseRadius);
+                ApplySettingNumber(map, "CreateModelNumLevels", numCModelLevels);
+                ApplySettingNumber(map, "CreateModelAngleStart", numCModelAngleStart);
+                ApplySettingNumber(map, "CreateModelAngleExtent", numCModelAngleExtent);
+                ApplySettingNumber(map, "CreateModelScaleMin", numCModelScaleMin);
+                ApplySettingNumber(map, "CreateModelScaleMax", numCModelScaleMax);
+                string metricValue;
+                if (map.TryGetValue("CreateModelMetric", out metricValue))
+                {
+                    for (int i = 0; i < cmbCModelMetric.Items.Count; i++)
+                    {
+                        if (string.Equals(cmbCModelMetric.Items[i].ToString(), metricValue, StringComparison.OrdinalIgnoreCase))
+                        {
+                            cmbCModelMetric.SelectedIndex = i;
+                            break;
+                        }
+                    }
+                }
+                ApplySettingNumber(map, "CreateRoiRow1", numCRoiRow1);
+                ApplySettingNumber(map, "CreateRoiCol1", numCRoiCol1);
+                ApplySettingNumber(map, "CreateRoiRow2", numCRoiRow2);
+                ApplySettingNumber(map, "CreateRoiCol2", numCRoiCol2);
+
+                ApplySettingNumber(map, "TestThreshMin", numTThreshMin);
+                ApplySettingNumber(map, "TestThreshMax", numTThreshMax);
+                ApplySettingNumber(map, "TestOpenRadius", numTOpenRadius);
+                ApplySettingNumber(map, "TestCloseRadius", numTCloseRadius);
+                ApplySettingNumber(map, "TestScaleImageMult", numTScaleImageMult);
+                ApplySettingNumber(map, "TestScaleImageAdd", numTScaleImageAdd);
+                ApplySettingNumber(map, "TestRoiRow1", numTRoiRow1);
+                ApplySettingNumber(map, "TestRoiCol1", numTRoiCol1);
+                ApplySettingNumber(map, "TestRoiRow2", numTRoiRow2);
+                ApplySettingNumber(map, "TestRoiCol2", numTRoiCol2);
+                ApplySettingNumber(map, "TestAngleStart", numTAngleStart);
+                ApplySettingNumber(map, "TestAngleExtent", numTAngleExtent);
+                ApplySettingNumber(map, "TestScaleMin", numTScaleMin);
+                ApplySettingNumber(map, "TestScaleMax", numTScaleMax);
+                ApplySettingNumber(map, "TestMinScore", numTMinScore);
+                ApplySettingNumber(map, "TestNumMatches", numTNumMatches);
+                ApplySettingNumber(map, "TestMaxOverlap", numTMaxOverlap);
+                string numLevelsValue;
+                if (map.TryGetValue("TestNumLevels", out numLevelsValue) && !string.IsNullOrEmpty(numLevelsValue))
+                {
+                    string firstPart = numLevelsValue.Split(',')[0].Trim();
+                    decimal parsedLevels;
+                    if (decimal.TryParse(firstPart, NumberStyles.Number, CultureInfo.InvariantCulture, out parsedLevels))
+                    {
+                        SetNumValue(numTNumLevels, (double)parsedLevels);
+                    }
+                }
+                ApplySettingNumber(map, "TestGreediness", numTGreediness);
+
+                createRoi = ReadRoiControls(numCRoiRow1, numCRoiCol1, numCRoiRow2, numCRoiCol2);
+                testRoi = ReadRoiControls(numTRoiRow1, numTRoiCol1, numTRoiRow2, numTRoiCol2);
+            }
+            catch (Exception ex)
+            {
+                AppendLog(txtTestLog, "[警告] 加载设置失败: " + ex.Message);
+            }
+            finally
+            {
+                loadingSettings = false;
+            }
+        }
+
+        private static ModelProfile[] BuildModelProfiles()
+        {
+            return new ModelProfile[]
+            {
+                BuildModel1LanmoProfile(),
+                BuildModel2FrontCuProfile(),
+                BuildModel3FrontAlProfile(),
+                BuildModel4BackAlProfile(),
+                BuildModel5BackCuProfile()
+            };
+        }
+
+        private static string GetModelIdFromComboItem(string item)
+        {
+            if (string.IsNullOrEmpty(item)) return null;
+            int idx = item.IndexOf(" - ");
+            if (idx > 0) return item.Substring(0, idx).Trim();
+            int sp = item.IndexOf(' ');
+            if (sp > 0) return item.Substring(0, sp).Trim();
+            return item.Trim();
+        }
+
+        private void RefreshModelComboItems()
+        {
+            if (cmbCreateModel == null) return;
+            string selectedId = currentProfile != null ? currentProfile.Id : "1";
+            syncingModelCombo = true;
+            cmbCreateModel.BeginUpdate();
+            cmbCreateModel.Items.Clear();
+            int selectedIndex = 0;
+            for (int i = 0; i < ModelProfiles.Length; i++)
+            {
+                cmbCreateModel.Items.Add(ModelProfiles[i].Id + " - " + ModelProfiles[i].DisplayName);
+                if (ModelProfiles[i].Id == selectedId) selectedIndex = i;
+            }
+            if (cmbCreateModel.Items.Count > 0) cmbCreateModel.SelectedIndex = selectedIndex;
+            cmbCreateModel.EndUpdate();
+            syncingModelCombo = false;
+        }
+
+        private string PromptInput(string title, string prompt, string defaultValue)
+        {
+            using (Form dlg = new Form())
+            {
+                dlg.Text = title;
+                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.MinimizeBox = false;
+                dlg.MaximizeBox = false;
+                dlg.ClientSize = new Size(380, 126);
+                dlg.Font = Font;
+                Label lbl = new Label
+                {
+                    Text = prompt,
+                    Location = new Point(12, 12),
+                    Size = new Size(356, 24)
+                };
+                TextBox txt = new TextBox
+                {
+                    Text = defaultValue ?? "",
+                    Location = new Point(12, 42),
+                    Size = new Size(356, 24)
+                };
+                Button ok = new Button
+                {
+                    Text = "确定",
+                    DialogResult = DialogResult.OK,
+                    Location = new Point(196, 82),
+                    Size = new Size(80, 28)
+                };
+                Button cancel = new Button
+                {
+                    Text = "取消",
+                    DialogResult = DialogResult.Cancel,
+                    Location = new Point(288, 82),
+                    Size = new Size(80, 28)
+                };
+                dlg.Controls.Add(lbl);
+                dlg.Controls.Add(txt);
+                dlg.Controls.Add(ok);
+                dlg.Controls.Add(cancel);
+                dlg.AcceptButton = ok;
+                dlg.CancelButton = cancel;
+                if (dlg.ShowDialog(this) == DialogResult.OK) return txt.Text;
+                return null;
+            }
+        }
+
+        private void RenameCurrentModel()
+        {
+            if (currentProfile == null) return;
+            string newName = PromptInput("修改型号名称", "请输入型号 " + currentProfile.Id + " 的名称:", currentProfile.DisplayName);
+            if (string.IsNullOrEmpty(newName)) return;
+            newName = newName.Trim();
+            if (newName.Length == 0) return;
+            currentProfile.DisplayName = newName;
+            RefreshModelComboItems();
+            SaveSettings();
+            AppendLog(txtCreateLog, string.Format("型号 {0} 名称已修改为: {1}", currentProfile.Id, currentProfile.DisplayName));
+            AppendLog(txtTestLog, string.Format("型号 {0} 名称已修改为: {1}", currentProfile.Id, currentProfile.DisplayName));
+        }
+
+        private ModelProfile FindModelProfile(string id)
+        {
+            if (!string.IsNullOrEmpty(id))
+            {
+                for (int i = 0; i < ModelProfiles.Length; i++)
+                {
+                    if (ModelProfiles[i].Id == id) return ModelProfiles[i];
+                }
+            }
+            return ModelProfiles[0];
+        }
+
+        private void SetNumValue(NumericUpDown ctrl, double value)
+        {
+            if (ctrl == null) return;
+            decimal d = (decimal)value;
+            if (d < ctrl.Minimum) d = ctrl.Minimum;
+            if (d > ctrl.Maximum) d = ctrl.Maximum;
+            ctrl.Value = d;
+        }
+
+        private void ApplyModelProfileToUi(ModelProfile profile)
+        {
+            bool prevLoading = loadingSettings;
+            loadingSettings = true;
+            try
+            {
+                txtTrainImage.Text = profile.TrainImagePath;
+                txtCreateModelPath.Text = profile.ModelPath;
+                txtTestModelPath.Text = profile.ModelPath;
+                txtImageDir.Text = profile.TestImageDir;
+
+                SetNumValue(numCThreshMin, profile.ThreshMin);
+                SetNumValue(numCThreshMax, profile.ThreshMax);
+                double closeVal = profile.CloseMode == "circle" ? profile.CloseRadius : profile.CloseRectWidth;
+                double openVal = profile.HasOpening ? (profile.OpenMode == "circle" ? profile.OpenRadius : profile.OpenRectWidth) : 0;
+                SetNumValue(numCCloseRadius, closeVal);
+                SetNumValue(numCOpenRadius, openVal);
+                SetNumValue(numCModelLevels, profile.ModelNumLevels);
+                SetNumValue(numCModelAngleStart, profile.ModelAngleStartDeg);
+                SetNumValue(numCModelAngleExtent, profile.ModelAngleExtentDeg);
+                SetNumValue(numCModelScaleMin, profile.ModelScaleMin);
+                SetNumValue(numCModelScaleMax, profile.ModelScaleMax);
+                if (cmbCModelMetric != null)
+                {
+                    bool metricFound = false;
+                    for (int i = 0; i < cmbCModelMetric.Items.Count; i++)
+                    {
+                        if (string.Equals(cmbCModelMetric.Items[i].ToString(), profile.ModelMetric, StringComparison.OrdinalIgnoreCase))
+                        {
+                            cmbCModelMetric.SelectedIndex = i;
+                            metricFound = true;
+                            break;
+                        }
+                    }
+                    if (!metricFound) cmbCModelMetric.SelectedIndex = 0;
+                }
+                if (!profile.DirectMatchOriginal)
+                {
+                    SetNumValue(numTThreshMin, profile.ThreshMin);
+                    SetNumValue(numTThreshMax, profile.ThreshMax);
+                    SetNumValue(numTOpenRadius, openVal);
+                    SetNumValue(numTCloseRadius, closeVal);
+                }
+                else
+                {
+                    SetNumValue(numTThreshMin, 0);
+                    SetNumValue(numTThreshMax, 0);
+                    SetNumValue(numTOpenRadius, 0);
+                    SetNumValue(numTCloseRadius, 0);
+                }
+                SetNumValue(numTScaleImageMult, profile.ScaleImageMult > 0 ? profile.ScaleImageMult : 1);
+                SetNumValue(numTScaleImageAdd, profile.ScaleImageMult > 0 ? profile.ScaleImageAdd : 0);
+                if (grpTestScaleImage != null)
+                {
+                    grpTestScaleImage.Visible = profile.ScaleImageMult > 0;
+                    if (grpTestScaleImage.Parent != null) grpTestScaleImage.Parent.PerformLayout();
+                }
+
+                numCRoiRow1.Value = 0m; numCRoiCol1.Value = 0m; numCRoiRow2.Value = 20000m; numCRoiCol2.Value = 20000m;
+                numTRoiRow1.Value = 0m; numTRoiCol1.Value = 0m; numTRoiRow2.Value = 20000m; numTRoiCol2.Value = 20000m;
+                createRoi = ReadRoiControls(numCRoiRow1, numCRoiCol1, numCRoiRow2, numCRoiCol2);
+                testRoi = ReadRoiControls(numTRoiRow1, numTRoiCol1, numTRoiRow2, numTRoiCol2);
+
+                SetNumValue(numTAngleStart, profile.FindAngleStartDeg);
+                SetNumValue(numTAngleExtent, profile.FindAngleExtentDeg);
+                SetNumValue(numTScaleMin, profile.FindScaleMin);
+                SetNumValue(numTScaleMax, profile.FindScaleMax);
+                SetNumValue(numTMinScore, profile.FindMinScore);
+                SetNumValue(numTNumMatches, profile.FindNumMatches);
+                SetNumValue(numTMaxOverlap, profile.FindMaxOverlap);
+                SetNumValue(numTNumLevels, ParseNumLevelsUpper(profile.FindNumLevels));
+                SetNumValue(numTGreediness, profile.FindGreediness);
+            }
+            finally
+            {
+                loadingSettings = prevLoading;
+            }
+            RefreshFileList();
+        }
+
+        private void SelectModelProfile(string id, bool applyDefaults, bool save)
+        {
+            ModelProfile profile = FindModelProfile(id);
+            currentProfile = profile;
+            RefreshModelComboItems();
+
+            if (applyDefaults) ApplyModelProfileToUi(profile);
+
+            string[] createNames = GetCreateStepNames();
+            string[] testNames = GetTestStepNames();
+            ResetCreateSessionInternal(false, null);
+            ResetTestSessionInternal(false, null);
+            FillStepList(lstCreateSteps, createNames);
+            FillStepList(lstTestSteps, testNames);
+            lblCreateStepInfo.Text = "步骤进度: 0/" + createNames.Length;
+            lblTestStepInfo.Text = "步骤进度: 0/" + testNames.Length;
+            if (save) SaveSettings();
+            AppendLog(txtCreateLog, string.Format("已切换型号 {0}: {1}，来源: {2}", profile.Id, profile.DisplayName, profile.SourceFile));
+            AppendLog(txtTestLog, string.Format("已切换型号 {0}: {1}，来源: {2}", profile.Id, profile.DisplayName, profile.SourceFile));
+        }
+    }
+}

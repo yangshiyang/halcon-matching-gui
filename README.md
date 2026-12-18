@@ -17,39 +17,44 @@
 
 - Windows 64 位
 - HALCON 20.11 运行环境
-  - 默认寻找路径：`D:\govion_software\officeSoftware\halcon`
-  - 或设置环境变量 `HALCONROOT` 指向 HALCON 安装目录
-- 编译需要 .NET Framework 4.x 的 `csc.exe`
+  - 优先读取环境变量 `HALCONROOT`
+  - 未设置时默认寻找 `D:\govion_software\officeSoftware\halcon`
+- 编译需要 .NET Framework 4.x 的 `csc.exe`（Windows 自带）
 
 ## 目录说明
 
-- `HalconMatchingGui.cs`：C# WinForms 主程序公共逻辑源码
-- `Models/`：按型号拆分的 C# 源码（Model1_Lanmo / Model2_FrontCu / Model3_FrontAl / Model4_BackAl / Model5_BackCu）
-- `HalconMatchingApp.sln` / `HalconMatchingApp.csproj`：Visual Studio 2019 解决方案与项目文件
-- `build_exe.ps1` / `build_exe.bat`：编译脚本，生成 `HalconMatchingApp.exe`
-- `模板匹配_铆压_极柱正面Lanmo.hdev`：参考 HALCON 脚本
-- `demo_images/`：本地示例图片（未纳入版本库）
+```text
+icon/                    应用图标（app.ico，可选）
+src/Program.cs           程序入口
+src/MainForm*.cs         主窗体（按 UI / 设置 / 测试 / 创建 / 画布 / 辅助方法拆分）
+src/Controls/            自定义控件
+src/Data/                数据类型、枚举与参数对象
+src/Sessions/            创建/测试过程的 HALCON 会话状态
+src/Models/              各型号默认配置（MainForm 部分类）
+build_exe.ps1            编译脚本
+out/build/               最终可运行文件（HalconMatchingApp.exe、halcondotnet.dll）
+out/obj/                 编译中间文件（.pdb，运行时不需要）
+模板匹配_铆压_极柱正面Lanmo.hdev  参考 HALCON 脚本
+```
 
 ## 编译
 
-### 使用 Visual Studio
-
-用 Visual Studio 2019 打开 `HalconMatchingApp.sln`，选择 `Debug|x64` 或 `Release|x64` 直接生成运行。
-项目文件 `HalconMatchingApp.csproj` 引用同目录下的 `halcondotnet.dll`。
-
-### 使用命令行
+在项目根目录命令行运行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build_exe.ps1
 ```
 
-编译前请退出正在运行的 `HalconMatchingApp.exe`，脚本会自动从本机 HALCON 安装目录查找 `halcondotnet.dll` 并输出到项目目录。
+- 编译前请退出正在运行的 `HalconMatchingApp.exe`；
+- 脚本会编译 `src/` 下所有 `.cs` 文件，并自动从 HALCON 安装目录查找 `halcondotnet.dll`；
+- 如果存在 `icon\app.ico`，会自动嵌入为程序图标；
+- 最终程序输出到 `out\build\HalconMatchingApp.exe`。
 
 ## 使用说明
 
-1. 双击 `HalconMatchingApp.exe` 启动；
+1. 双击 `out\build\HalconMatchingApp.exe` 启动；
 2. 顶部导航栏可切换 5 个型号并修改型号名称；
 3. 在“1. 测试”页选择测试图片目录、批量关键词，执行单步调试或批量匹配；
 4. 在“2. 创建模板”页设置预处理/模板参数并创建对应型号的 `.shm` 模板。
 
-> 注意：`halcon_matching_settings.ini`、编译产物、HALCON 二进制运行库及示例/产品图片不随仓库提交。
+> 注意：`halcon_matching_settings.ini`（保存在 exe 同目录）、编译产物、HALCON 二进制运行库及示例/产品图片不随仓库提交。

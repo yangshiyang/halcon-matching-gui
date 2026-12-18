@@ -1,0 +1,24 @@
+# Build outputs
+*.exe
+*.pdb
+bin/
+obj/
+build/
+release/
+
+# HALCON binary assets
+halcondotnet.dll
+*.shm
+*.hdvp
+
+# Local runtime configuration and logs
+halcon_matching_settings.ini
+startup_error.txt
+self_test_result.txt
+self_test_model.shm
+
+# Local sample/product images
+demo_images/
+
+# Internal notes
+AGENTS.md

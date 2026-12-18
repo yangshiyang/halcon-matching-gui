@@ -168,6 +168,34 @@ namespace HalconMatchingApp
             btnSettings.Left = navBar.ClientSize.Width - btnSettings.Width - 10;
         }
 
+        // 创建可拖动的分栏条；拖到边缘可折叠面板，双击可在折叠/展开间切换
+        private Splitter CreateSplitter(DockStyle dock, Panel target, int minExtra)
+        {
+            Splitter splitter = new Splitter
+            {
+                Dock = dock,
+                Width = 5,
+                MinSize = 0,
+                MinExtra = minExtra,
+                BackColor = Color.FromArgb(227, 236, 248),
+                Cursor = Cursors.VSplit
+            };
+            int lastWidth = target.Width;
+            splitter.DoubleClick += delegate
+            {
+                if (target.Width > 0)
+                {
+                    lastWidth = target.Width;
+                    target.Width = 0;
+                }
+                else
+                {
+                    target.Width = lastWidth;
+                }
+            };
+            return splitter;
+        }
+
         // 构建测试页面及路径输入区域
         private Panel BuildTestPage()
         {
@@ -510,9 +538,13 @@ namespace HalconMatchingApp
             rightLayout.Controls.Add(tabs, 0, 2);
             right.Controls.Add(rightLayout);
 
+            Splitter splitterLeft = CreateSplitter(DockStyle.Left, left, 400);
+            Splitter splitterRight = CreateSplitter(DockStyle.Right, right, 400);
             page.Controls.Add(center);
-            page.Controls.Add(left);
+            page.Controls.Add(splitterRight);
             page.Controls.Add(right);
+            page.Controls.Add(splitterLeft);
+            page.Controls.Add(left);
             page.Controls.Add(top);
 
             FillStepList(lstTestSteps, GetTestStepNames());
@@ -719,9 +751,13 @@ namespace HalconMatchingApp
             rightLayout.Controls.Add(grpLog, 0, 1);
             right.Controls.Add(rightLayout);
 
+            Splitter splitterLeft = CreateSplitter(DockStyle.Left, left, 360);
+            Splitter splitterRight = CreateSplitter(DockStyle.Right, right, 360);
             page.Controls.Add(center);
-            page.Controls.Add(left);
+            page.Controls.Add(splitterRight);
             page.Controls.Add(right);
+            page.Controls.Add(splitterLeft);
+            page.Controls.Add(left);
             page.Controls.Add(top);
 
             FillStepList(lstCreateSteps, GetCreateStepNames());

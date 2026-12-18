@@ -934,9 +934,15 @@ namespace HalconMatchingApp
             txtCreateModelPath.TextChanged += saveHandler;
             txtTestModelPath.TextChanged += saveHandler;
 
+            EventHandler profileParamHandler = delegate
+            {
+                if (loadingSettings) return;
+                UpdateCurrentProfileAllParams();
+                SaveSettings();
+            };
             if (cmbCModelMetric != null)
             {
-                cmbCModelMetric.SelectedIndexChanged += saveHandler;
+                cmbCModelMetric.SelectedIndexChanged += profileParamHandler;
             }
             NumericUpDown[] numericControls = new NumericUpDown[]
             {
@@ -951,7 +957,7 @@ namespace HalconMatchingApp
             };
             foreach (NumericUpDown ctrl in numericControls)
             {
-                if (ctrl != null) ctrl.ValueChanged += saveHandler;
+                if (ctrl != null) ctrl.ValueChanged += profileParamHandler;
             }
         }
 
@@ -959,6 +965,52 @@ namespace HalconMatchingApp
         {
             if (value == null) return "";
             return value.Replace("\r", " ").Replace("\n", " ");
+        }
+
+        private void UpdateCurrentProfileTestShapeParams()
+        {
+            if (currentProfile == null || numTAngleStart == null) return;
+            currentProfile.FindAngleStartDeg = (double)numTAngleStart.Value;
+            currentProfile.FindAngleExtentDeg = (double)numTAngleExtent.Value;
+            currentProfile.FindScaleMin = (double)numTScaleMin.Value;
+            currentProfile.FindScaleMax = (double)numTScaleMax.Value;
+            currentProfile.FindMinScore = (double)numTMinScore.Value;
+            currentProfile.FindNumMatches = (int)numTNumMatches.Value;
+            currentProfile.FindMaxOverlap = (double)numTMaxOverlap.Value;
+            currentProfile.FindNumLevels = BuildNumLevelsParameter(currentProfile.FindNumLevels, (int)numTNumLevels.Value);
+            currentProfile.FindGreediness = (double)numTGreediness.Value;
+        }
+
+        private void UpdateCurrentProfileAllParams()
+        {
+            if (currentProfile == null || numCThreshMin == null) return;
+            ModelProfile mp = currentProfile;
+            mp.CreateThreshMin = (double)numCThreshMin.Value;
+            mp.CreateThreshMax = (double)numCThreshMax.Value;
+            mp.CreateOpenRadius = (double)numCOpenRadius.Value;
+            mp.CreateCloseRadius = (double)numCCloseRadius.Value;
+            mp.ModelNumLevels = (int)numCModelLevels.Value;
+            mp.ModelAngleStartDeg = (double)numCModelAngleStart.Value;
+            mp.ModelAngleExtentDeg = (double)numCModelAngleExtent.Value;
+            mp.ModelScaleMin = (double)numCModelScaleMin.Value;
+            mp.ModelScaleMax = (double)numCModelScaleMax.Value;
+            mp.ModelMetric = cmbCModelMetric.SelectedItem != null ? cmbCModelMetric.SelectedItem.ToString() : "use_polarity";
+            mp.TestThreshMin = (double)numTThreshMin.Value;
+            mp.TestThreshMax = (double)numTThreshMax.Value;
+            mp.TestOpenRadius = (double)numTOpenRadius.Value;
+            mp.TestCloseRadius = (double)numTCloseRadius.Value;
+            mp.ScaleImageAdd = (double)numTScaleImageAdd.Value;
+            if (mp.ScaleImageMult > 0) mp.ScaleImageMult = (double)numTScaleImageMult.Value;
+            UpdateCurrentProfileTestShapeParams();
+        }
+
+        private static double? ParseDoubleSetting(Dictionary<string, string> map, string key)
+        {
+            string value;
+            if (!map.TryGetValue(key, out value) || string.IsNullOrEmpty(value)) return null;
+            double result;
+            if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out result)) return result;
+            return null;
         }
 
         private void SaveSettings()
@@ -971,8 +1023,34 @@ namespace HalconMatchingApp
                 sb.AppendLine("ModelId=" + (currentProfile != null ? currentProfile.Id : "1"));
                 for (int i = 0; i < ModelProfiles.Length; i++)
                 {
-                    sb.AppendLine("ModelName" + ModelProfiles[i].Id + "=" + CleanSettingValue(ModelProfiles[i].DisplayName));
-                    sb.AppendLine("TestImageDir" + ModelProfiles[i].Id + "=" + CleanSettingValue(ModelProfiles[i].TestImageDir));
+                    string id = ModelProfiles[i].Id;
+                    sb.AppendLine("ModelName" + id + "=" + CleanSettingValue(ModelProfiles[i].DisplayName));
+                    sb.AppendLine("TestImageDir" + id + "=" + CleanSettingValue(ModelProfiles[i].TestImageDir));
+                    sb.AppendLine("ModelFindAngleStart" + id + "=" + F(ModelProfiles[i].FindAngleStartDeg));
+                    sb.AppendLine("ModelFindAngleExtent" + id + "=" + F(ModelProfiles[i].FindAngleExtentDeg));
+                    sb.AppendLine("ModelFindScaleMin" + id + "=" + F(ModelProfiles[i].FindScaleMin));
+                    sb.AppendLine("ModelFindScaleMax" + id + "=" + F(ModelProfiles[i].FindScaleMax));
+                    sb.AppendLine("ModelFindMinScore" + id + "=" + F(ModelProfiles[i].FindMinScore));
+                    sb.AppendLine("ModelFindNumMatches" + id + "=" + ModelProfiles[i].FindNumMatches.ToString(CultureInfo.InvariantCulture));
+                    sb.AppendLine("ModelFindMaxOverlap" + id + "=" + F(ModelProfiles[i].FindMaxOverlap));
+                    sb.AppendLine("ModelFindNumLevels" + id + "=" + CleanSettingValue(ModelProfiles[i].FindNumLevels));
+                    sb.AppendLine("ModelFindGreediness" + id + "=" + F(ModelProfiles[i].FindGreediness));
+                    sb.AppendLine("ModelCreateThreshMin" + id + "=" + F(ModelProfiles[i].CreateThreshMin));
+                    sb.AppendLine("ModelCreateThreshMax" + id + "=" + F(ModelProfiles[i].CreateThreshMax));
+                    sb.AppendLine("ModelCreateOpenRadius" + id + "=" + F(ModelProfiles[i].CreateOpenRadius));
+                    sb.AppendLine("ModelCreateCloseRadius" + id + "=" + F(ModelProfiles[i].CreateCloseRadius));
+                    sb.AppendLine("ModelCreateNumLevels" + id + "=" + ModelProfiles[i].ModelNumLevels.ToString(CultureInfo.InvariantCulture));
+                    sb.AppendLine("ModelCreateAngleStart" + id + "=" + F(ModelProfiles[i].ModelAngleStartDeg));
+                    sb.AppendLine("ModelCreateAngleExtent" + id + "=" + F(ModelProfiles[i].ModelAngleExtentDeg));
+                    sb.AppendLine("ModelCreateScaleMin" + id + "=" + F(ModelProfiles[i].ModelScaleMin));
+                    sb.AppendLine("ModelCreateScaleMax" + id + "=" + F(ModelProfiles[i].ModelScaleMax));
+                    sb.AppendLine("ModelCreateMetric" + id + "=" + CleanSettingValue(ModelProfiles[i].ModelMetric));
+                    sb.AppendLine("ModelTestThreshMin" + id + "=" + F(ModelProfiles[i].TestThreshMin));
+                    sb.AppendLine("ModelTestThreshMax" + id + "=" + F(ModelProfiles[i].TestThreshMax));
+                    sb.AppendLine("ModelTestOpenRadius" + id + "=" + F(ModelProfiles[i].TestOpenRadius));
+                    sb.AppendLine("ModelTestCloseRadius" + id + "=" + F(ModelProfiles[i].TestCloseRadius));
+                    sb.AppendLine("ModelTestScaleImageMult" + id + "=" + F(ModelProfiles[i].ScaleImageMult));
+                    sb.AppendLine("ModelTestScaleImageAdd" + id + "=" + F(ModelProfiles[i].ScaleImageAdd));
                 }
                 sb.AppendLine("TrainImagePath=" + CleanSettingValue(txtTrainImage.Text));
                 sb.AppendLine("ModelPath=" + CleanSettingValue(txtCreateModelPath.Text));
@@ -1079,6 +1157,41 @@ namespace HalconMatchingApp
                     {
                         ModelProfiles[i].TestImageDir = savedDir.Trim();
                     }
+                    string id = ModelProfiles[i].Id;
+                    double? d;
+                    d = ParseDoubleSetting(map, "ModelFindAngleStart" + id); if (d.HasValue) ModelProfiles[i].FindAngleStartDeg = d.Value;
+                    d = ParseDoubleSetting(map, "ModelFindAngleExtent" + id); if (d.HasValue) ModelProfiles[i].FindAngleExtentDeg = d.Value;
+                    d = ParseDoubleSetting(map, "ModelFindScaleMin" + id); if (d.HasValue) ModelProfiles[i].FindScaleMin = d.Value;
+                    d = ParseDoubleSetting(map, "ModelFindScaleMax" + id); if (d.HasValue) ModelProfiles[i].FindScaleMax = d.Value;
+                    d = ParseDoubleSetting(map, "ModelFindMinScore" + id); if (d.HasValue) ModelProfiles[i].FindMinScore = d.Value;
+                    d = ParseDoubleSetting(map, "ModelFindNumMatches" + id); if (d.HasValue) ModelProfiles[i].FindNumMatches = (int)Math.Round(d.Value);
+                    d = ParseDoubleSetting(map, "ModelFindMaxOverlap" + id); if (d.HasValue) ModelProfiles[i].FindMaxOverlap = d.Value;
+                    d = ParseDoubleSetting(map, "ModelFindGreediness" + id); if (d.HasValue) ModelProfiles[i].FindGreediness = d.Value;
+                    string savedLevels;
+                    if (map.TryGetValue("ModelFindNumLevels" + id, out savedLevels) && !string.IsNullOrEmpty(savedLevels))
+                    {
+                        ModelProfiles[i].FindNumLevels = savedLevels.Trim();
+                    }
+                    d = ParseDoubleSetting(map, "ModelCreateThreshMin" + id); if (d.HasValue) ModelProfiles[i].CreateThreshMin = d.Value;
+                    d = ParseDoubleSetting(map, "ModelCreateThreshMax" + id); if (d.HasValue) ModelProfiles[i].CreateThreshMax = d.Value;
+                    d = ParseDoubleSetting(map, "ModelCreateOpenRadius" + id); if (d.HasValue) ModelProfiles[i].CreateOpenRadius = d.Value;
+                    d = ParseDoubleSetting(map, "ModelCreateCloseRadius" + id); if (d.HasValue) ModelProfiles[i].CreateCloseRadius = d.Value;
+                    d = ParseDoubleSetting(map, "ModelCreateNumLevels" + id); if (d.HasValue) ModelProfiles[i].ModelNumLevels = (int)Math.Round(d.Value);
+                    d = ParseDoubleSetting(map, "ModelCreateAngleStart" + id); if (d.HasValue) ModelProfiles[i].ModelAngleStartDeg = d.Value;
+                    d = ParseDoubleSetting(map, "ModelCreateAngleExtent" + id); if (d.HasValue) ModelProfiles[i].ModelAngleExtentDeg = d.Value;
+                    d = ParseDoubleSetting(map, "ModelCreateScaleMin" + id); if (d.HasValue) ModelProfiles[i].ModelScaleMin = d.Value;
+                    d = ParseDoubleSetting(map, "ModelCreateScaleMax" + id); if (d.HasValue) ModelProfiles[i].ModelScaleMax = d.Value;
+                    string savedMetric;
+                    if (map.TryGetValue("ModelCreateMetric" + id, out savedMetric) && !string.IsNullOrEmpty(savedMetric))
+                    {
+                        ModelProfiles[i].ModelMetric = savedMetric.Trim();
+                    }
+                    d = ParseDoubleSetting(map, "ModelTestThreshMin" + id); if (d.HasValue) ModelProfiles[i].TestThreshMin = d.Value;
+                    d = ParseDoubleSetting(map, "ModelTestThreshMax" + id); if (d.HasValue) ModelProfiles[i].TestThreshMax = d.Value;
+                    d = ParseDoubleSetting(map, "ModelTestOpenRadius" + id); if (d.HasValue) ModelProfiles[i].TestOpenRadius = d.Value;
+                    d = ParseDoubleSetting(map, "ModelTestCloseRadius" + id); if (d.HasValue) ModelProfiles[i].TestCloseRadius = d.Value;
+                    d = ParseDoubleSetting(map, "ModelTestScaleImageMult" + id); if (d.HasValue) ModelProfiles[i].ScaleImageMult = d.Value;
+                    d = ParseDoubleSetting(map, "ModelTestScaleImageAdd" + id); if (d.HasValue) ModelProfiles[i].ScaleImageAdd = d.Value;
                 }
                 ApplySettingText(map, "TrainImagePath", txtTrainImage);
                 ApplySettingText(map, "ModelPath", txtCreateModelPath);
@@ -1524,12 +1637,10 @@ namespace HalconMatchingApp
                 txtTestModelPath.Text = profile.ModelPath;
                 txtImageDir.Text = profile.TestImageDir;
 
-                SetNumValue(numCThreshMin, profile.ThreshMin);
-                SetNumValue(numCThreshMax, profile.ThreshMax);
-                double closeVal = profile.CloseMode == "circle" ? profile.CloseRadius : profile.CloseRectWidth;
-                double openVal = profile.HasOpening ? (profile.OpenMode == "circle" ? profile.OpenRadius : profile.OpenRectWidth) : 0;
-                SetNumValue(numCCloseRadius, closeVal);
-                SetNumValue(numCOpenRadius, openVal);
+                SetNumValue(numCThreshMin, profile.CreateThreshMin);
+                SetNumValue(numCThreshMax, profile.CreateThreshMax);
+                SetNumValue(numCCloseRadius, profile.CreateCloseRadius);
+                SetNumValue(numCOpenRadius, profile.CreateOpenRadius);
                 SetNumValue(numCModelLevels, profile.ModelNumLevels);
                 SetNumValue(numCModelAngleStart, profile.ModelAngleStartDeg);
                 SetNumValue(numCModelAngleExtent, profile.ModelAngleExtentDeg);
@@ -1549,20 +1660,10 @@ namespace HalconMatchingApp
                     }
                     if (!metricFound) cmbCModelMetric.SelectedIndex = 0;
                 }
-                if (!profile.DirectMatchOriginal)
-                {
-                    SetNumValue(numTThreshMin, profile.ThreshMin);
-                    SetNumValue(numTThreshMax, profile.ThreshMax);
-                    SetNumValue(numTOpenRadius, openVal);
-                    SetNumValue(numTCloseRadius, closeVal);
-                }
-                else
-                {
-                    SetNumValue(numTThreshMin, 0);
-                    SetNumValue(numTThreshMax, 0);
-                    SetNumValue(numTOpenRadius, 0);
-                    SetNumValue(numTCloseRadius, 0);
-                }
+                SetNumValue(numTThreshMin, profile.TestThreshMin);
+                SetNumValue(numTThreshMax, profile.TestThreshMax);
+                SetNumValue(numTOpenRadius, profile.TestOpenRadius);
+                SetNumValue(numTCloseRadius, profile.TestCloseRadius);
                 SetNumValue(numTScaleImageMult, profile.ScaleImageMult > 0 ? profile.ScaleImageMult : 1);
                 SetNumValue(numTScaleImageAdd, profile.ScaleImageMult > 0 ? profile.ScaleImageAdd : 0);
                 if (grpTestScaleImage != null)
@@ -1990,6 +2091,8 @@ namespace HalconMatchingApp
                 if (showFailureRow)
                 {
                     int failIndex = dgvResults.Rows.Add(fileName, "-", "匹配失败", "-", "-", elapsedText);
+                    dgvResults.Rows[failIndex].Cells["Score"].Style.ForeColor = Color.FromArgb(220, 38, 38);
+                    dgvResults.Rows[failIndex].Cells["Score"].Style.SelectionForeColor = Color.FromArgb(220, 38, 38);
                     dgvResults.Rows[failIndex].Tag = rowInfo;
                     if (!string.IsNullOrEmpty(imagePath)) dgvResults.Rows[failIndex].Cells[0].ToolTipText = imagePath;
                     dgvResults.FirstDisplayedScrollingRowIndex = failIndex;
@@ -2005,6 +2108,11 @@ namespace HalconMatchingApp
                     m.Scale.ToString("F4"),
                     m.AngleDeg.ToString("F2"),
                     elapsedText);
+                if (m.Score < 0.7)
+                {
+                    dgvResults.Rows[rowIndex].Cells["Score"].Style.ForeColor = Color.FromArgb(220, 38, 38);
+                    dgvResults.Rows[rowIndex].Cells["Score"].Style.SelectionForeColor = Color.FromArgb(220, 38, 38);
+                }
                 dgvResults.Rows[rowIndex].Tag = rowInfo;
                 if (!string.IsNullOrEmpty(imagePath)) dgvResults.Rows[rowIndex].Cells[0].ToolTipText = imagePath;
             }
@@ -4832,6 +4940,14 @@ namespace HalconMatchingApp
             public double ScaleImageMult;
             public double ScaleImageAdd;
             public bool DirectMatchOriginal;
+            public double CreateThreshMin;
+            public double CreateThreshMax;
+            public double CreateOpenRadius;
+            public double CreateCloseRadius;
+            public double TestThreshMin;
+            public double TestThreshMax;
+            public double TestOpenRadius;
+            public double TestCloseRadius;
         }
 
         private class CreateStepParams

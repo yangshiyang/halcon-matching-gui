@@ -14,6 +14,7 @@ namespace HalconMatchingApp
         private Control buttonsControl;
         private Control editControl;
 
+        // 构造函数，初始化无边框、双缓冲及配色
         public SoftNumericUpDown()
         {
             BorderStyle = BorderStyle.None;
@@ -22,12 +23,14 @@ namespace HalconMatchingApp
             ForeColor = Color.FromArgb(31, 41, 55);
         }
 
+        // 句柄创建后调用子控件挂接逻辑
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
             HookChildren();
         }
 
+        // 遍历子控件，隐藏按钮并设置编辑框样式
         private void HookChildren()
         {
             foreach (Control c in Controls)
@@ -50,6 +53,7 @@ namespace HalconMatchingApp
             LayoutEdit();
         }
 
+        // 布局时隐藏按钮并重新排列编辑框
         protected override void OnLayout(LayoutEventArgs levent)
         {
             base.OnLayout(levent);
@@ -57,6 +61,7 @@ namespace HalconMatchingApp
             LayoutEdit();
         }
 
+        // 计算并设置编辑框的位置与大小
         private void LayoutEdit()
         {
             if (editControl == null) return;
@@ -65,18 +70,21 @@ namespace HalconMatchingApp
             editControl.Bounds = new Rectangle(6, top, Math.Max(10, Width - 28), editHeight);
         }
 
+        // 背景色变化时同步编辑框背景
         protected override void OnBackColorChanged(EventArgs e)
         {
             base.OnBackColorChanged(e);
             if (editControl != null) editControl.BackColor = BackColor;
         }
 
+        // 前景色变化时同步编辑框文字颜色
         protected override void OnForeColorChanged(EventArgs e)
         {
             base.OnForeColorChanged(e);
             if (editControl != null) editControl.ForeColor = ForeColor;
         }
 
+        // 抗锯齿绘制右侧上下箭头
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
@@ -93,6 +101,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 点击右侧箭头区域时增减数值
         protected override void OnMouseDown(MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left && e.X >= Width - 22)

@@ -11,6 +11,7 @@ namespace HalconMatchingApp
 {
     public partial class MainForm
     {
+        // 异步运行自检并生成报告
         public async Task<bool> RunSelfTestAsync(string reportPath)
         {
             StringBuilder sb = new StringBuilder();
@@ -104,6 +105,7 @@ namespace HalconMatchingApp
             return ok;
         }
 
+        // 窗体关闭时取消批处理并释放会话
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if (batchCts != null)

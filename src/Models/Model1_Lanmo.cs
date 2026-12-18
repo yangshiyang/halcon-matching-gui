@@ -6,6 +6,7 @@ namespace HalconMatchingApp
     // 测试流程：完整预处理（通道拆分、阈值、区域筛选、闭运算、开运算、fill_up、二值化）后使用 BinImage 匹配。
     public partial class MainForm
     {
+        // 构建极柱正面Lanmo模型配置
         private static ModelProfile BuildModel1LanmoProfile()
         {
             return new ModelProfile

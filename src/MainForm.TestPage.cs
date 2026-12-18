@@ -14,6 +14,7 @@ namespace HalconMatchingApp
 {
     public partial class MainForm
     {
+        // 根据模型配置生成测试步骤计划
         private List<TestStepDef> GetTestStepPlan()
         {
             ModelProfile mp = currentProfile != null ? currentProfile : ModelProfiles[0];
@@ -52,6 +53,7 @@ namespace HalconMatchingApp
             return plan;
         }
 
+        // 提取测试步骤计划的名称数组
         private string[] GetTestStepNames()
         {
             List<TestStepDef> plan = GetTestStepPlan();
@@ -60,6 +62,7 @@ namespace HalconMatchingApp
             return names;
         }
 
+        // 查找 ROI 选择步骤在计划中的索引
         private int GetTestRoiStepIndex()
         {
             List<TestStepDef> plan = GetTestStepPlan();
@@ -70,6 +73,7 @@ namespace HalconMatchingApp
             return -1;
         }
 
+        // 清空结果表并显示匹配结果行
         private void UpdateResultsGrid(List<MatchItem> matches, long elapsedMs = -1)
         {
             if (dgvResults == null) return;
@@ -78,6 +82,7 @@ namespace HalconMatchingApp
             AppendResultRows(matches, currentTestImagePath, true, elapsedMs);
         }
 
+        // 向结果表追加匹配或失败行
         private void AppendResultRows(List<MatchItem> matches, string imagePath, bool showFailureRow, long elapsedMs = -1)
         {
             if (dgvResults == null) return;
@@ -116,6 +121,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 渲染结果位图并提取像素数据
         private RenderedResult RenderResultBitmap(ResultRowInfo info)
         {
             HObject image = null, modelContours = null, r = null, g = null, b = null;
@@ -177,6 +183,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 查找与指定图像路径对应的结果行
         private List<int> FindResultRowsForImage(string imagePath)
         {
             List<int> rows = new List<int>();
@@ -195,6 +202,7 @@ namespace HalconMatchingApp
             return rows;
         }
 
+        // 在图像列表中选中指定图片
         private void SelectTestImageInList(string imagePath)
         {
             if (lstImages == null || string.IsNullOrEmpty(imagePath)) return;
@@ -223,6 +231,7 @@ namespace HalconMatchingApp
             currentTestImagePath = lstImages.SelectedItem as string;
         }
 
+        // 点击结果行时加载并渲染对应图像
         private async void DgvResults_CellClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0 || e.RowIndex >= dgvResults.Rows.Count || isBusy) return;
@@ -257,6 +266,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 异步选择单张测试图并重置会话
         private async Task SelectSingleTestImageAsync(string path)
         {
             string normalized = path.Replace('\\', '/');
@@ -276,6 +286,7 @@ namespace HalconMatchingApp
             if (!isBusy) await RunTestStepsAsync(1);
         }
 
+        // 递归收集目录下的所有文件
         private static void CollectFilesRecursive(string dir, List<string> result)
         {
             try
@@ -290,6 +301,7 @@ namespace HalconMatchingApp
             catch { }
         }
 
+        // 按目录和关键字刷新图像文件列表
         private void RefreshFileList()
         {
             string dir = txtImageDir.Text.Trim();
@@ -343,6 +355,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 重置测试会话并清空结果与画布
         private void ResetTestSessionInternal(bool clearResults, string logMessage)
         {
             if (testSession != null)
@@ -361,6 +374,7 @@ namespace HalconMatchingApp
             if (!string.IsNullOrEmpty(logMessage)) AppendLog(txtTestLog, logMessage);
         }
 
+        // 从界面控件读取测试参数
         private TestParams ReadTestParams()
         {
             TestParams p = new TestParams();
@@ -392,6 +406,7 @@ namespace HalconMatchingApp
             return p;
         }
 
+        // 异步执行测试步骤并限制步数
         private async Task RunTestStepsAsync(int maxSteps)
         {
             if (isBusy) return;
@@ -522,6 +537,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 异步批量匹配测试图片
         private async Task RunBatchMatchAsync()
         {
             if (isBusy) return;
@@ -620,6 +636,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 运行完整测试流程并返回结果
         private BatchResult RunFullTestPipeline(TestParams p, CancellationToken token)
         {
             Stopwatch sw = Stopwatch.StartNew();
@@ -664,6 +681,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 执行单个测试步骤的核心逻辑
         private StepResult ExecuteTestStepCore(TestSession s, int step, TestParams p, CancellationToken token, bool buildPreview = true)
         {
             token.ThrowIfCancellationRequested();

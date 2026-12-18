@@ -23,6 +23,7 @@ namespace HalconMatchingApp
         private Size cacheClientSize;
         private System.Windows.Forms.Timer zoomIdleTimer;
 
+        // 初始化控件样式并禁用Tab焦点
         public CanvasPictureBox()
         {
             SetStyle(ControlStyles.Selectable, true);
@@ -31,6 +32,7 @@ namespace HalconMatchingApp
             TabStop = false;
         }
 
+        // 重置缩放平移状态并刷新视图
         public void ResetView()
         {
             Zoom = 1f;
@@ -41,6 +43,7 @@ namespace HalconMatchingApp
             Invalidate();
         }
 
+        // 开始缩放交互并启动空闲计时器
         public void BeginZoomInteraction()
         {
             IsZooming = true;
@@ -59,6 +62,7 @@ namespace HalconMatchingApp
             zoomIdleTimer.Start();
         }
 
+        // 释放渲染缓存位图并清空缓存源
         private void DisposeRenderCache()
         {
             if (cacheBitmap != null)
@@ -69,6 +73,7 @@ namespace HalconMatchingApp
             cacheSource = null;
         }
 
+        // 释放计时器与渲染缓存等资源
         protected override void Dispose(bool disposing)
         {
             if (disposing)
@@ -84,6 +89,7 @@ namespace HalconMatchingApp
             base.Dispose(disposing);
         }
 
+        // 计算图像适应客户区的最佳缩放比例
         public float GetFitScale(Size imageSize)
         {
             Rectangle client = ClientRectangle;
@@ -94,6 +100,7 @@ namespace HalconMatchingApp
             return Math.Min((float)client.Width / imageSize.Width, (float)client.Height / imageSize.Height);
         }
 
+        // 计算图像在客户区中的显示矩形
         public RectangleF GetDisplayRect(Size imageSize)
         {
             Rectangle client = ClientRectangle;
@@ -105,6 +112,7 @@ namespace HalconMatchingApp
             return new RectangleF((client.Width - w) / 2f + Pan.X, (client.Height - h) / 2f + Pan.Y, w, h);
         }
 
+        // 限制平移范围避免图像移出可视区
         public void ClampPan()
         {
             Bitmap bmp = Image as Bitmap;
@@ -123,12 +131,14 @@ namespace HalconMatchingApp
                 Math.Max(-maxY, Math.Min(maxY, Pan.Y)));
         }
 
+        // 鼠标进入控件时获取输入焦点
         protected override void OnMouseEnter(EventArgs e)
         {
             base.OnMouseEnter(e);
             Focus();
         }
 
+        // 绘制背景并按缩放平移渲染图像
         protected override void OnPaint(PaintEventArgs pe)
         {
             pe.Graphics.Clear(BackColor);

@@ -18,12 +18,14 @@ namespace HalconMatchingApp
         public HObject RoiRegion, ModelRegion, TemplateImage, ModelContours, TransContours;
         public HTuple Width, Height, ModelID, AreaCenterVal, RefRow, RefCol, HomMat2D;
 
+        // 初始化签名与基础签名字段
         public CreateSession(string signature, string baseSignature)
         {
             Signature = signature;
             BaseSignature = baseSignature;
         }
 
+        // 释放图像与区域等资源并置空
         public void Dispose()
         {
             MainForm.DisposeHObjects(Image, Image1, Image2, Image3, Region, Connected, Selected,

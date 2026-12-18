@@ -31,6 +31,7 @@ namespace HalconMatchingApp
         public string NumLevels;
         public double Greediness;
         public string ProfileId;
+        // 生成包含全部参数的签名字符串
         public string Signature()
         {
             return string.Join("|", new string[]
@@ -44,6 +45,7 @@ namespace HalconMatchingApp
                 NumLevels ?? "", ValueFormatter.Format(Greediness)
             });
         }
+        // 生成不含ROI参数的签名字符串
         public string SignatureWithoutRoi()
         {
             return string.Join("|", new string[]

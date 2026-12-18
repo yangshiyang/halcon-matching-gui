@@ -26,6 +26,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 处理窗口消息，使命中测试透明
         protected override void WndProc(ref Message m)
         {
             const int WM_NCHITTEST = 0x0084;

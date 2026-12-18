@@ -10,6 +10,7 @@ namespace HalconMatchingApp
 {
     public partial class MainForm
     {
+        // 将字符串数组转换为 HTuple
         private static HTuple BuildTuple(string[] values)
         {
             if (values == null || values.Length == 0) return new HTuple();
@@ -18,6 +19,7 @@ namespace HalconMatchingApp
             return t;
         }
 
+        // 将双精度数组转换为 HTuple
         private static HTuple BuildTuple(double[] values)
         {
             if (values == null || values.Length == 0) return new HTuple();
@@ -26,6 +28,7 @@ namespace HalconMatchingApp
             return t;
         }
 
+        // 解析金字塔层数上限，缺省为7
         private static int ParseNumLevelsUpper(string text)
         {
             if (string.IsNullOrEmpty(text)) return 7;
@@ -35,6 +38,7 @@ namespace HalconMatchingApp
             return 7;
         }
 
+        // 生成层数参数并保留原有第二项
         private static string BuildNumLevelsParameter(string profileNumLevels, int upperLimit)
         {
             if (string.IsNullOrEmpty(profileNumLevels)) return upperLimit.ToString(CultureInfo.InvariantCulture);
@@ -46,6 +50,7 @@ namespace HalconMatchingApp
             return upperLimit.ToString(CultureInfo.InvariantCulture);
         }
 
+        // 将逗号分隔文本解析为层数 HTuple
         private static HTuple ParseNumLevelsTuple(string text)
         {
             if (string.IsNullOrEmpty(text)) return new HTuple(7);
@@ -58,6 +63,7 @@ namespace HalconMatchingApp
             return t;
         }
 
+        // 确保图像为灰度，必要时转换并标记临时
         private static HObject EnsureGrayImage(HObject image, out bool isTemporary)
         {
             isTemporary = false;
@@ -71,6 +77,7 @@ namespace HalconMatchingApp
             return gray;
         }
 
+        // 统计 HObject 中的对象数量
         private int CountObjects(HObject obj)
         {
             if (obj == null || !obj.IsInitialized()) return 0;
@@ -79,6 +86,7 @@ namespace HalconMatchingApp
             return count.I;
         }
 
+        // 提取单通道图像字节并输出宽高
         private byte[] ExtractSingleChannelBytes(HObject singleChannelImage, out int width, out int height)
         {
             HTuple ptr, type, w, h;
@@ -90,6 +98,7 @@ namespace HalconMatchingApp
             return data;
         }
 
+        // 提取各通道像素数据并设置颜色标志
         private PixelData ExtractPixelData(HObject channel1, HObject channel2, HObject channel3, bool isColor)
         {
             PixelData data = new PixelData();
@@ -107,6 +116,7 @@ namespace HalconMatchingApp
             return data;
         }
 
+        // 从位图提取单通道像素数据
         private PixelData ExtractSingleChannelPixelData(Bitmap bmp)
         {
             PixelData data = new PixelData();
@@ -162,6 +172,7 @@ namespace HalconMatchingApp
             return data;
         }
 
+        // 批量释放 HObject 资源
         internal static void DisposeHObjects(params HObject[] objects)
         {
             if (objects == null) return;

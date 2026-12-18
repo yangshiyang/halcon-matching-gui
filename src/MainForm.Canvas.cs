@@ -12,22 +12,26 @@ namespace HalconMatchingApp
 {
     public partial class MainForm
     {
+        // 生成默认的框选区域矩形
         private static RectangleF MakeDefaultRoi()
         {
             return new RectangleF(DefaultRoiCol1, DefaultRoiRow1, DefaultRoiCol2 - DefaultRoiCol1, DefaultRoiRow2 - DefaultRoiRow1);
         }
 
+        // 判断创建流程的框选步骤是否激活
         private bool IsCreateRoiStepActive()
         {
             return createSession != null && (createRoiSelecting || createSession.CompletedSteps == GetCreateRoiStepIndex() + 1);
         }
 
+        // 判断测试流程的框选步骤是否激活
         private bool IsTestRoiStepActive()
         {
             int roiIndex = GetTestRoiStepIndex();
             return testSession != null && roiIndex >= 0 && (testRoiSelecting || testSession.CompletedSteps == roiIndex + 1);
         }
 
+        // 必要时同步框选区域的签名值
         private void SyncRoiSignatureIfNeeded(bool isCreate)
         {
             if (isCreate)
@@ -55,6 +59,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 从数值控件读取框选区域矩形
         private RectangleF ReadRoiControls(NumericUpDown row1, NumericUpDown col1, NumericUpDown row2, NumericUpDown col2)
         {
             float r1 = (float)row1.Value;
@@ -64,6 +69,7 @@ namespace HalconMatchingApp
             return new RectangleF(c1, r1, c2 - c1, r2 - r1);
         }
 
+        // 把数值限制在控件允许的范围内
         private decimal ClampDecimal(decimal value, NumericUpDown ctrl)
         {
             if (value < ctrl.Minimum) return ctrl.Minimum;
@@ -71,6 +77,7 @@ namespace HalconMatchingApp
             return value;
         }
 
+        // 将框选区域写回各数值控件
         private void SetRoiControls(RectangleF roi, NumericUpDown row1, NumericUpDown col1, NumericUpDown row2, NumericUpDown col2)
         {
             row1.Value = ClampDecimal(Math.Round((decimal)roi.Top, 3), row1);
@@ -79,6 +86,7 @@ namespace HalconMatchingApp
             col2.Value = ClampDecimal(Math.Round((decimal)roi.Right, 3), col2);
         }
 
+        // 创建框选变化时更新区域并刷新画布
         private void OnCreateRoiControlsChanged()
         {
             if (syncingCreateRoi) return;
@@ -87,6 +95,7 @@ namespace HalconMatchingApp
             if (picCreateCanvas != null) picCreateCanvas.Invalidate();
         }
 
+        // 测试框选变化时更新区域并刷新画布
         private void OnTestRoiControlsChanged()
         {
             if (syncingTestRoi) return;
@@ -95,6 +104,7 @@ namespace HalconMatchingApp
             if (picTestCanvas != null) picTestCanvas.Invalidate();
         }
 
+        // 重置创建框选区域为默认值并保存
         private void ResetCreateRoiToDefault()
         {
             RectangleF roi = MakeDefaultRoi();
@@ -108,6 +118,7 @@ namespace HalconMatchingApp
             AppendLog(txtCreateLog, string.Format("已重置框选区域: Row {0:F1}..{1:F1}, Col {2:F1}..{3:F1}。", roi.Top, roi.Bottom, roi.Left, roi.Right));
         }
 
+        // 重置测试框选区域为默认值并保存
         private void ResetTestRoiToDefault()
         {
             RectangleF roi = MakeDefaultRoi();
@@ -121,6 +132,7 @@ namespace HalconMatchingApp
             AppendLog(txtTestLog, string.Format("已重置框选区域: Row {0:F1}..{1:F1}, Col {2:F1}..{3:F1}。", roi.Top, roi.Bottom, roi.Left, roi.Right));
         }
 
+        // 计算图像在控件中的实际显示矩形
         private RectangleF GetImageDisplayRect(PictureBox box, Size imageSize)
         {
             CanvasPictureBox canvas = box as CanvasPictureBox;
@@ -136,6 +148,7 @@ namespace HalconMatchingApp
             return new RectangleF((client.Width - w) / 2f, (client.Height - h) / 2f, w, h);
         }
 
+        // 将控件坐标转换为图像坐标，可选裁剪
         private bool ClientToImage(PictureBox box, int clientX, int clientY, bool clamp, out PointF point)
         {
             point = PointF.Empty;
@@ -165,6 +178,7 @@ namespace HalconMatchingApp
             return true;
         }
 
+        // 由两点构造规范化的矩形区域
         private RectangleF NormalizeDragRect(PointF a, PointF b)
         {
             float x1 = Math.Min(a.X, b.X);
@@ -174,6 +188,7 @@ namespace HalconMatchingApp
             return new RectangleF(x1, y1, x2 - x1, y2 - y1);
         }
 
+        // 在画布上绘制 ROI 叠加层
         private void PaintRoiOverlay(PictureBox box, Graphics g, RectangleF roi, bool dragging, PointF dragStart, PointF dragCurrent)
         {
             if (box.Image == null) return;
@@ -210,6 +225,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 更新像素信息标签的显示文本
         private void UpdatePixelInfo(PictureBox box, Label label, PointF imagePoint, PixelData data)
         {
             if (label == null || box == null || box.Image == null) return;
@@ -234,6 +250,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 应用手动框选的创建 ROI 区域
         private void ApplyCreateRoiFromDrag(RectangleF roi)
         {
             createRoi = roi;
@@ -247,6 +264,7 @@ namespace HalconMatchingApp
             lblStatus.Text = string.Format("状态: 框选区域 Row {0:F1}..{1:F1}, Col {2:F1}..{3:F1}", roi.Top, roi.Bottom, roi.Left, roi.Right);
         }
 
+        // 应用手动框选的测试 ROI 区域
         private void ApplyTestRoiFromDrag(RectangleF roi)
         {
             testRoi = roi;
@@ -260,6 +278,7 @@ namespace HalconMatchingApp
             lblStatus.Text = string.Format("状态: 框选区域 Row {0:F1}..{1:F1}, Col {2:F1}..{3:F1}", roi.Top, roi.Bottom, roi.Left, roi.Right);
         }
 
+        // 开始画布拖拽，区分框选与平移
         private void StartCanvasDrag(PictureBox box, MouseEventArgs e, bool isCreate)
         {
             if (box.Image == null) return;
@@ -306,6 +325,7 @@ namespace HalconMatchingApp
             box.Capture = true;
         }
 
+        // 处理画布拖拽移动，更新平移或框选
         private void MoveCanvasDrag(PictureBox box, MouseEventArgs e, bool isCreate)
         {
             CanvasPictureBox canvas = box as CanvasPictureBox;
@@ -348,6 +368,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 结束画布拖拽并重置相关状态
         private void EndCanvasDrag(PictureBox box, MouseEventArgs e, bool isCreate)
         {
             bool panning = isCreate ? createPanning : testPanning;
@@ -385,6 +406,7 @@ namespace HalconMatchingApp
             box.Invalidate();
         }
 
+        // 处理鼠标滚轮以缩放画布
         private void Canvas_MouseWheel(object sender, MouseEventArgs e)
         {
             CanvasPictureBox canvas = sender as CanvasPictureBox;
@@ -413,6 +435,7 @@ namespace HalconMatchingApp
             MoveCanvasDrag(canvas, new MouseEventArgs(MouseButtons.None, 0, e.X, e.Y, 0), canvas == picCreateCanvas);
         }
 
+        // 处理双击以取消平移和框选状态
         private void Canvas_MouseDoubleClick(object sender, MouseEventArgs e)
         {
             CanvasPictureBox canvas = sender as CanvasPictureBox;
@@ -433,17 +456,22 @@ namespace HalconMatchingApp
             canvas.ResetView();
         }
 
+        // 测试画布鼠标按下时开始拖拽
         private void TestCanvas_MouseDown(object sender, MouseEventArgs e) { StartCanvasDrag(picTestCanvas, e, false); }
 
+        // 测试画布鼠标移动时拖动更新
         private void TestCanvas_MouseMove(object sender, MouseEventArgs e) { MoveCanvasDrag(picTestCanvas, e, false); }
 
+        // 测试画布鼠标释放结束拖动
         private void TestCanvas_MouseUp(object sender, MouseEventArgs e) { EndCanvasDrag(picTestCanvas, e, false); }
 
+        // 离开测试画布时重置像素信息
         private void TestCanvas_MouseLeave(object sender, EventArgs e)
         {
             if (!testDragging) lblTestPixelInfo.Text = "像素值: -- | Row: -- Col: --";
         }
 
+        // 绘制测试画布ROI叠加层
         private void TestCanvas_Paint(object sender, PaintEventArgs e)
         {
             if (testDragging || IsTestRoiStepActive())
@@ -452,17 +480,22 @@ namespace HalconMatchingApp
             }
         }
 
+        // 创建画布按下开始拖动
         private void CreateCanvas_MouseDown(object sender, MouseEventArgs e) { StartCanvasDrag(picCreateCanvas, e, true); }
 
+        // 创建画布移动时拖动更新
         private void CreateCanvas_MouseMove(object sender, MouseEventArgs e) { MoveCanvasDrag(picCreateCanvas, e, true); }
 
+        // 创建画布释放结束拖动
         private void CreateCanvas_MouseUp(object sender, MouseEventArgs e) { EndCanvasDrag(picCreateCanvas, e, true); }
 
+        // 离开创建画布时重置像素信息
         private void CreateCanvas_MouseLeave(object sender, EventArgs e)
         {
             if (!createDragging) lblCreatePixelInfo.Text = "像素值: -- | Row: -- Col: --";
         }
 
+        // 绘制创建画布ROI叠加层
         private void CreateCanvas_Paint(object sender, PaintEventArgs e)
         {
             if (createDragging || IsCreateRoiStepActive())
@@ -471,6 +504,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 将区域转换为位图掩码
         private Bitmap RegionMaskBitmap(HObject region, HTuple width, HTuple height)
         {
             int w = (width != null && width.Length > 0) ? width[0].I : 0;
@@ -492,6 +526,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 由区域生成二值图像
         private HObject BinImageFromRegion(HObject region, HObject referenceImage, HTuple width, HTuple height)
         {
             HObject bin = null;
@@ -504,6 +539,7 @@ namespace HalconMatchingApp
             return bin;
         }
 
+        // 提取XLD轮廓为折线点列表
         private List<List<PointF>> ExtractXldPolylines(HObject contours)
         {
             List<List<PointF>> result = new List<List<PointF>>();
@@ -536,6 +572,7 @@ namespace HalconMatchingApp
             return result;
         }
 
+        // 将HALCON图像对象转换为Bitmap
         private Bitmap HObjectToBitmap(HObject image)
         {
             HTuple channels;
@@ -618,6 +655,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 在Bitmap上绘制轮廓、ROI和匹配结果
         private Bitmap DrawOverlaysOnBitmap(Bitmap bmp, List<List<PointF>> contours, RectangleF? roiRect, List<MatchItem> matches, Color contourColor, bool dashedContour = false, float contourWidthFactor = 1f)
         {
             if (bmp.PixelFormat == PixelFormat.Format8bppIndexed)

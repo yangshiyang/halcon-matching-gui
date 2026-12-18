@@ -10,6 +10,7 @@ namespace HalconMatchingApp
 {
     public partial class MainForm
     {
+        // 构建主界面并创建导航栏与页面容器
         private void BuildUi()
         {
             pageHost = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(244, 248, 254) };
@@ -107,6 +108,7 @@ namespace HalconMatchingApp
             ApplyModernTheme(this);
         }
 
+        // 创建带样式的导航按钮
         private Button CreateNavButton(string text, int left)
         {
             Button btn = new Button
@@ -125,6 +127,7 @@ namespace HalconMatchingApp
             return btn;
         }
 
+        // 切换当前页面并更新导航按钮状态
         private void ShowPage(int index)
         {
             currentPage = index;
@@ -138,6 +141,7 @@ namespace HalconMatchingApp
             btnNavCreate.ForeColor = index == 1 ? Color.White : Color.FromArgb(107, 114, 128);
         }
 
+        // 构建测试页面及路径输入区域
         private Panel BuildTestPage()
         {
             Panel page = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(244, 248, 254) };
@@ -503,6 +507,7 @@ namespace HalconMatchingApp
             return page;
         }
 
+        // 构建创建模板页面布局
         private Panel BuildCreatePage()
         {
             Panel page = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(244, 248, 254) };
@@ -711,6 +716,7 @@ namespace HalconMatchingApp
             return page;
         }
 
+        // 向表格添加一行路径选择控件
         private void AddPathRow(TableLayoutPanel grid, int row, string label, TextBox textBox, Button button, Button extraButton)
         {
             grid.Controls.Add(new Label
@@ -728,6 +734,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 美化列表框并自定义项绘制
         private void StyleListItem(ListBox list)
         {
             if (list == null) return;
@@ -763,6 +770,7 @@ namespace HalconMatchingApp
             };
         }
 
+        // 美化选项卡控件并自绘标签页
         private void StyleTabControl(TabControl tabs)
         {
             if (tabs == null) return;
@@ -798,6 +806,7 @@ namespace HalconMatchingApp
             };
         }
 
+        // 为控件添加输入焦点变色效果
         private void AttachInputFocus(Control ctrl)
         {
             if (ctrl == null) return;
@@ -807,6 +816,7 @@ namespace HalconMatchingApp
             ctrl.Leave += delegate { ctrl.BackColor = normal; };
         }
 
+        // 递归应用现代化控件主题样式
         private void ApplyModernTheme(Control root)
         {
             if (root == null) return;
@@ -879,6 +889,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 为控件设置圆角显示区域
         private static void ApplyRoundedRegion(Control ctrl, int radius)
         {
             EventHandler apply = delegate
@@ -900,6 +911,7 @@ namespace HalconMatchingApp
             apply(ctrl, EventArgs.Empty);
         }
 
+        // 创建填充布局的路径输入框
         private TextBox CreatePathTextBox(string defaultText)
         {
             return new TextBox
@@ -911,6 +923,7 @@ namespace HalconMatchingApp
             };
         }
 
+        // 创建带扁平样式的小按钮
         private Button CreateSmallButton(string text, EventHandler onClick)
         {
             Button btn = new Button
@@ -931,6 +944,7 @@ namespace HalconMatchingApp
             return btn;
         }
 
+        // 创建带标题的卡片式分组框
         private GroupBox CreateGroupBox(string title, int width, int height)
         {
             return new CardGroupBox
@@ -942,6 +956,7 @@ namespace HalconMatchingApp
             };
         }
 
+        // 创建两列参数布局表格
         private TableLayoutPanel CreateParamTable(int rows)
         {
             TableLayoutPanel tbl = new TableLayoutPanel
@@ -960,6 +975,7 @@ namespace HalconMatchingApp
             return tbl;
         }
 
+        // 创建两列操作按钮布局表格
         private TableLayoutPanel CreateActionTable(int rows)
         {
             TableLayoutPanel tbl = new TableLayoutPanel
@@ -978,6 +994,7 @@ namespace HalconMatchingApp
             return tbl;
         }
 
+        // 向表格添加标签和控件行
         private void AddParamRow(TableLayoutPanel tbl, int row, string label, Control ctrl)
         {
             Label lbl = new Label
@@ -991,6 +1008,7 @@ namespace HalconMatchingApp
             tbl.Controls.Add(ctrl, 1, row);
         }
 
+        // 创建带范围和精度的数字输入框
         private NumericUpDown CreateNum(decimal val, decimal min, decimal max, int decimals)
         {
             decimal inc = 1m;
@@ -1010,6 +1028,7 @@ namespace HalconMatchingApp
             };
         }
 
+        // 创建带颜色的操作按钮
         private Button CreateActionButton(string text, Color backColor, Color foreColor)
         {
             Button btn = new Button
@@ -1032,6 +1051,7 @@ namespace HalconMatchingApp
             return btn;
         }
 
+        // 创建只读结果数据表格
         private DataGridView CreateResultsGrid()
         {
             DataGridView grid = new DataGridView
@@ -1074,6 +1094,7 @@ namespace HalconMatchingApp
             return grid;
         }
 
+        // 创建只读多行日志文本框
         private TextBox CreateLogBox()
         {
             return new TextBox
@@ -1089,6 +1110,7 @@ namespace HalconMatchingApp
             };
         }
 
+        // 浏览文件并填入目标文本框
         private void BrowseFileToTextBox(TextBox target, string filter)
         {
             using (OpenFileDialog dlg = new OpenFileDialog())
@@ -1101,6 +1123,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 用步骤名称填充列表项
         private void FillStepList(ListBox list, string[] names)
         {
             list.BeginUpdate();
@@ -1112,6 +1135,7 @@ namespace HalconMatchingApp
             list.EndUpdate();
         }
 
+        // 更新指定步骤的状态标签
         private void SetStepTag(ListBox list, string[] names, int index, string tag, long elapsedMs = -1)
         {
             if (list == null || names == null || index < 0 || index >= names.Length) return;
@@ -1124,6 +1148,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 根据忙碌与批量运行状态更新按钮可用性
         private void UpdateButtonsEnabled()
         {
             if (btnCreateStep == null) return;
@@ -1139,18 +1164,21 @@ namespace HalconMatchingApp
             btnTestStop.Enabled = batchRunning;
         }
 
+        // 设置测试步骤标题文字及错误颜色
         private void SetTestTitle(string text, bool isError)
         {
             lblTestStepTitle.Text = text;
             lblTestStepTitle.ForeColor = isError ? Color.FromArgb(220, 38, 38) : Color.FromArgb(71, 85, 105);
         }
 
+        // 设置创建步骤标题文字及错误颜色
         private void SetCreateTitle(string text, bool isError)
         {
             lblCreateStepTitle.Text = text;
             lblCreateStepTitle.ForeColor = isError ? Color.FromArgb(220, 38, 38) : Color.FromArgb(71, 85, 105);
         }
 
+        // 更换图片并释放旧图，尺寸变化时重置视图
         private void SetPictureBoxImage(PictureBox box, ref Bitmap current, Bitmap next)
         {
             CanvasPictureBox canvas = box as CanvasPictureBox;
@@ -1164,6 +1192,7 @@ namespace HalconMatchingApp
             if (old != null) old.Dispose();
         }
 
+        // 清空图片框并释放当前位图
         private void ClearPictureBox(PictureBox box, ref Bitmap current)
         {
             CanvasPictureBox canvas = box as CanvasPictureBox;
@@ -1176,6 +1205,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 线程安全地向文本框追加带时间戳日志
         private void AppendLog(TextBox target, string msg)
         {
             if (target == null || target.IsDisposed) return;

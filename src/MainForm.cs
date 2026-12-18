@@ -262,6 +262,7 @@ namespace HalconMatchingApp
 
         private TestSession testSession;
 
+        // 初始化主窗体界面并加载模板匹配设置
         public MainForm()
         {
             Text = "HALCON 模板匹配可视化系统 - 模板匹配_铆压_极柱正面Lanmo";

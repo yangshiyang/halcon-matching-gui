@@ -7,6 +7,7 @@ namespace HalconMatchingApp
 {
     internal static class Program
     {
+        // 初始化HALCON路径并加入环境变量PATH
         [STAThread]
         private static void Main(string[] args)
         {

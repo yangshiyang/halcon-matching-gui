@@ -26,6 +26,7 @@ namespace HalconMatchingApp
         public double ModelScaleMin;
         public double ModelScaleMax;
         public string ModelMetric;
+        // 拼接全部参数生成签名字符串
         public string Signature()
         {
             return string.Join("|", new string[]
@@ -37,6 +38,7 @@ namespace HalconMatchingApp
                 ValueFormatter.Format(ModelAngleStartDeg), ValueFormatter.Format(ModelAngleExtentDeg), ValueFormatter.Format(ModelScaleMin), ValueFormatter.Format(ModelScaleMax), ModelMetric ?? ""
             });
         }
+        // 拼接不含ROI的参数签名
         public string SignatureWithoutRoi()
         {
             return string.Join("|", new string[]

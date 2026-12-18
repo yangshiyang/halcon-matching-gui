@@ -13,6 +13,7 @@ namespace HalconMatchingApp
     {
         private readonly Padding cardPadding = new Padding(8, 27, 8, 7);
 
+        // 初始化卡片分组框的样式、颜色、字体与内边距
         public CardGroupBox()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
@@ -34,6 +35,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 绘制圆角卡片背景与阴影
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -64,6 +66,7 @@ namespace HalconMatchingApp
                 TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         }
 
+        // 生成指定圆角半径的圆角矩形路径
         private static GraphicsPath RoundedRect(RectangleF bounds, float radius)
         {
             GraphicsPath path = new GraphicsPath();

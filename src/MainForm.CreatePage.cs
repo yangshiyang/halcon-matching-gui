@@ -14,6 +14,7 @@ namespace HalconMatchingApp
 {
     public partial class MainForm
     {
+        // 根据当前型号配置生成创建步骤计划
         private List<CreateStepDef> GetCreateStepPlan()
         {
             ModelProfile mp = currentProfile != null ? currentProfile : ModelProfiles[0];
@@ -37,6 +38,7 @@ namespace HalconMatchingApp
             return plan;
         }
 
+        // 将创建步骤计划转换为名称数组
         private string[] GetCreateStepNames()
         {
             List<CreateStepDef> plan = GetCreateStepPlan();
@@ -45,6 +47,7 @@ namespace HalconMatchingApp
             return names;
         }
 
+        // 查找框选步骤在创建计划中的索引
         private int GetCreateRoiStepIndex()
         {
             List<CreateStepDef> plan = GetCreateStepPlan();
@@ -55,6 +58,7 @@ namespace HalconMatchingApp
             return 2;
         }
 
+        // 重置创建会话并刷新步骤、画布与日志
         private void ResetCreateSessionInternal(bool clearLog, string logMessage)
         {
             if (createSession != null)
@@ -72,6 +76,7 @@ namespace HalconMatchingApp
             if (!string.IsNullOrEmpty(logMessage)) AppendLog(txtCreateLog, logMessage);
         }
 
+        // 从界面控件读取并封装创建参数
         private CreateStepParams ReadCreateParams()
         {
             CreateStepParams p = new CreateStepParams();
@@ -95,6 +100,7 @@ namespace HalconMatchingApp
             return p;
         }
 
+        // 异步执行创建步骤，必要时重置会话
         private async Task RunCreateStepsAsync(int maxSteps)
         {
             if (isBusy) return;
@@ -193,6 +199,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 执行单个创建步骤的核心逻辑并返回结果
         private StepResult ExecuteCreateStepCore(CreateSession s, int step, CreateStepParams p, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();

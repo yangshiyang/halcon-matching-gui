@@ -11,6 +11,7 @@ namespace HalconMatchingApp
 {
     public partial class MainForm
     {
+        // 双向同步两个模型路径文本框的内容
         private void BindModelPathSync()
         {
             txtCreateModelPath.TextChanged += delegate
@@ -30,6 +31,7 @@ namespace HalconMatchingApp
             txtTestModelPath.Text = txtCreateModelPath.Text;
         }
 
+        // 为各设置控件绑定自动保存事件处理
         private void AttachSettingsAutoSave()
         {
             EventHandler saveHandler = delegate { SaveSettings(); };
@@ -64,12 +66,14 @@ namespace HalconMatchingApp
             }
         }
 
+        // 清理设置值中的换行符并处理空值
         private static string CleanSettingValue(string value)
         {
             if (value == null) return "";
             return value.Replace("\r", " ").Replace("\n", " ");
         }
 
+        // 将当前界面设置写入配置文件
         private void SaveSettings()
         {
             if (loadingSettings || string.IsNullOrEmpty(settingsPath) || txtTrainImage == null) return;
@@ -131,12 +135,14 @@ namespace HalconMatchingApp
             }
         }
 
+        // 从设置表读取文本并填入文本框
         private static void ApplySettingText(Dictionary<string, string> map, string key, TextBox box)
         {
             string value;
             if (map.TryGetValue(key, out value)) box.Text = value;
         }
 
+        // 读取数值设置，限幅后填入数字控件
         private static void ApplySettingNumber(Dictionary<string, string> map, string key, NumericUpDown ctrl)
         {
             string text;
@@ -148,6 +154,7 @@ namespace HalconMatchingApp
             ctrl.Value = value;
         }
 
+        // 从配置文件加载各项设置到界面
         private void LoadSettings()
         {
             loadingSettings = true;
@@ -279,6 +286,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 构建全部型号的配置数组
         private static ModelProfile[] BuildModelProfiles()
         {
             return new ModelProfile[]
@@ -291,6 +299,7 @@ namespace HalconMatchingApp
             };
         }
 
+        // 从下拉项文本中提取型号 ID
         private static string GetModelIdFromComboItem(string item)
         {
             if (string.IsNullOrEmpty(item)) return null;
@@ -301,6 +310,7 @@ namespace HalconMatchingApp
             return item.Trim();
         }
 
+        // 重新填充型号下拉列表并保持选中项
         private void RefreshModelComboItems()
         {
             if (cmbCreateModel == null) return;
@@ -319,6 +329,7 @@ namespace HalconMatchingApp
             syncingModelCombo = false;
         }
 
+        // 弹出对话框获取用户输入的文本
         private string PromptInput(string title, string prompt, string defaultValue)
         {
             using (Form dlg = new Form())
@@ -367,6 +378,7 @@ namespace HalconMatchingApp
             }
         }
 
+        // 弹窗修改当前型号名称并保存
         private void RenameCurrentModel()
         {
             if (currentProfile == null) return;
@@ -381,6 +393,7 @@ namespace HalconMatchingApp
             AppendLog(txtTestLog, string.Format("型号 {0} 名称已修改为: {1}", currentProfile.Id, currentProfile.DisplayName));
         }
 
+        // 按ID查找模型配置，缺失时返回默认项
         private ModelProfile FindModelProfile(string id)
         {
             if (!string.IsNullOrEmpty(id))
@@ -393,6 +406,7 @@ namespace HalconMatchingApp
             return ModelProfiles[0];
         }
 
+        // 设置数值控件值并限制在最小最大范围内
         private void SetNumValue(NumericUpDown ctrl, double value)
         {
             if (ctrl == null) return;
@@ -402,6 +416,7 @@ namespace HalconMatchingApp
             ctrl.Value = d;
         }
 
+        // 将模型配置应用到界面控件并避免触发保存
         private void ApplyModelProfileToUi(ModelProfile profile)
         {
             bool prevLoading = loadingSettings;
@@ -482,6 +497,7 @@ namespace HalconMatchingApp
             RefreshFileList();
         }
 
+        // 切换模型配置并重置训练与测试步骤列表
         private void SelectModelProfile(string id, bool applyDefaults, bool save)
         {
             ModelProfile profile = FindModelProfile(id);

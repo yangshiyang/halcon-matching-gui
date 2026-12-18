@@ -23,12 +23,14 @@ namespace HalconMatchingApp
         public List<MatchItem> Matches = new List<MatchItem>();
         public List<List<PointF>> AllContours = new List<List<PointF>>();
 
+        // 初始化会话的签名与基础签名
         public TestSession(string signature, string baseSignature)
         {
             Signature = signature;
             BaseSignature = baseSignature;
         }
 
+        // 释放HObject资源并清空引用
         public void Dispose()
         {
             MainForm.DisposeHObjects(Image, Image1, Image2, Image3, Region, Connected, Selected,

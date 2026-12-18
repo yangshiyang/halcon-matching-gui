@@ -11,12 +11,14 @@ namespace HalconMatchingApp
     /// </summary>
     internal class GlassPanel : Panel
     {
+        // 初始化面板双缓冲与深色背景
         public GlassPanel()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             BackColor = Color.FromArgb(10, 17, 30);
         }
 
+        // 绘制渐变背景和两处光晕
         protected override void OnPaintBackground(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -31,6 +33,7 @@ namespace HalconMatchingApp
             DrawGlow(g, new RectangleF(r.Width - 380f, r.Height - 360f, 560f, 520f), Color.FromArgb(38, 59, 130, 246));
         }
 
+        // 绘制椭圆径向光晕
         private static void DrawGlow(Graphics g, RectangleF bounds, Color centerColor)
         {
             using (GraphicsPath path = new GraphicsPath())

@@ -406,7 +406,8 @@ namespace HalconMatchingApp
             lblTestPixelInfo = new Label
             {
                 Dock = DockStyle.Right,
-                Width = 320,
+                Width = 440,
+                AutoSize = false,
                 Text = "像素值: -- | Row: -- Col: --",
                 Font = new Font("Consolas", 9F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(107, 114, 128),
@@ -697,7 +698,8 @@ namespace HalconMatchingApp
             lblCreatePixelInfo = new Label
             {
                 Dock = DockStyle.Right,
-                Width = 320,
+                Width = 440,
+                AutoSize = false,
                 Text = "像素值: -- | Row: -- Col: --",
                 Font = new Font("Consolas", 9F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(107, 114, 128),

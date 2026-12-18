@@ -175,6 +175,12 @@ namespace HalconMatchingApp
             EnableTitleBarDrag(titleIcon);
             EnableTitleBarDrag(lblModelSwitch);
 
+            // 标签、型号下拉框与改名按钮使用圆角外观
+            ApplyRoundedRegion(btnNavTest, 6);
+            ApplyRoundedRegion(btnNavCreate, 6);
+            ApplyRoundedRegion(cmbCreateModel, 6);
+            ApplyRoundedRegion(btnRenameModel, 6);
+
             titleBar.Resize += delegate { LayoutTitleBar(); };
             Resize += delegate { UpdateMaximizeGlyph(); };
             LayoutTitleBar();
@@ -215,8 +221,8 @@ namespace HalconMatchingApp
                 BackColor = Color.FromArgb(37, 37, 38),
                 ForeColor = Color.FromArgb(156, 163, 175),
                 Font = new Font(Font, FontStyle.Bold),
-                TextAlign = ContentAlignment.MiddleLeft,
-                Padding = new Padding(16, 0, 0, 0),
+                TextAlign = ContentAlignment.MiddleCenter,
+                Padding = new Padding(0),
                 Cursor = Cursors.Hand,
                 TabStop = false,
                 Tag = "chrome"
@@ -252,10 +258,11 @@ namespace HalconMatchingApp
             titleIcon.Location = new Point(12, (h - titleIcon.Height) / 2);
             if (btnNavTest != null && btnNavCreate != null)
             {
-                btnNavTest.Height = h;
-                btnNavTest.Left = titleIcon.Right + 14;
-                btnNavCreate.Height = h;
-                btnNavCreate.Left = btnNavTest.Right;
+                int tabTop = (h - 28) / 2;
+                btnNavTest.Size = new Size(btnNavTest.Width, 28);
+                btnNavTest.Location = new Point(titleIcon.Right + 12, tabTop);
+                btnNavCreate.Size = new Size(btnNavCreate.Width, 28);
+                btnNavCreate.Location = new Point(btnNavTest.Right + 2, tabTop);
             }
 
             int right = titleBar.ClientSize.Width - 2;
@@ -298,7 +305,7 @@ namespace HalconMatchingApp
         {
             if (tabIndicator == null || btnNavTest == null || btnNavCreate == null || titleBar == null) return;
             Button activeTab = currentPage == 0 ? btnNavTest : btnNavCreate;
-            tabIndicator.Location = new Point(activeTab.Left, titleBar.Height - 2);
+            tabIndicator.Location = new Point(activeTab.Left, activeTab.Bottom - 1);
             tabIndicator.Width = activeTab.Width;
             tabIndicator.BringToFront();
         }
@@ -397,9 +404,12 @@ namespace HalconMatchingApp
         {
             if (m.LParam == IntPtr.Zero) return;
             MinMaxInfo info = (MinMaxInfo)Marshal.PtrToStructure(m.LParam, typeof(MinMaxInfo));
-            Rectangle work = Screen.FromHandle(Handle).WorkingArea;
-            info.MaxPosition.X = work.Left;
-            info.MaxPosition.Y = work.Top;
+            Screen screen = Screen.FromHandle(Handle);
+            Rectangle work = screen.WorkingArea;
+            Rectangle monitor = screen.Bounds;
+            // ptMaxPosition 是相对显示器左上角的偏移，不能直接填绝对坐标
+            info.MaxPosition.X = work.Left - monitor.Left;
+            info.MaxPosition.Y = work.Top - monitor.Top;
             info.MaxSize.X = work.Width;
             info.MaxSize.Y = work.Height;
             Marshal.StructureToPtr(info, m.LParam, false);

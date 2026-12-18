@@ -34,7 +34,6 @@ src/Models/              各型号默认配置（MainForm 部分类）
 build_exe.ps1            编译脚本
 out/build/               最终可运行文件（HalconMatchingApp.exe、halcondotnet.dll）
 out/obj/                 编译中间文件（.pdb，运行时不需要）
-模板匹配_铆压_极柱正面Lanmo.hdev  参考 HALCON 脚本
 ```
 
 ## 编译

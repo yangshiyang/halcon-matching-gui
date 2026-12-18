@@ -1,4 +1,4 @@
-// 主窗体（部分类）：VS Code 风格自定义标题栏、工具栏与无边框窗口处理。
+// 主窗体（部分类）：VS Code 风格自定义标题栏与无边框窗口处理。
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -11,16 +11,14 @@ namespace HalconMatchingApp
     {
         private const int WmNcHitTest = 0x0084;
         private const int WmNcLButtonDown = 0x00A1;
+        private const int WmNcCalcSize = 0x0083;
         private const int WmGetMinMaxInfo = 0x0024;
         private const int HtCaption = 0x0002;
         private const int ResizeBorder = 5;
 
         private Panel titleBar;
-        private Panel toolBar;
         private Panel titleIcon;
-        private Panel titleCenter;
         private Panel tabIndicator;
-        private Label lblTitleText;
         private Label lblModelSwitch;
         private Button btnRenameModel;
         private Button btnMinimize;
@@ -50,14 +48,14 @@ namespace HalconMatchingApp
         [DllImport("user32.dll")]
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
-        // 构建 VS Code 风格标题栏：应用图标与名称、居中型号选择、设置与窗口按钮
+        // 构建统一的顶部标题栏：应用图标、页面标签、型号选择与窗口按钮
         private Panel BuildTitleBar()
         {
             titleBar = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 38,
-                BackColor = Color.FromArgb(45, 45, 48)
+                Height = 40,
+                BackColor = Color.FromArgb(37, 37, 38)
             };
             titleBar.Paint += delegate(object sender, PaintEventArgs e)
             {
@@ -70,7 +68,7 @@ namespace HalconMatchingApp
             Font iconFont = new Font("Segoe UI", 8F, FontStyle.Bold);
             titleIcon = new Panel
             {
-                Location = new Point(13, 10),
+                Location = new Point(12, 11),
                 Size = new Size(18, 18),
                 BackColor = Color.FromArgb(77, 139, 245)
             };
@@ -96,28 +94,20 @@ namespace HalconMatchingApp
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             };
 
-            lblTitleText = new Label
+            btnNavTest = CreateTabButton("测试", 76);
+            btnNavCreate = CreateTabButton("创建模板", 100);
+            btnNavTest.Click += delegate { ShowPage(0); };
+            btnNavCreate.Click += delegate { ShowPage(1); };
+
+            tabIndicator = new Panel
             {
-                AutoSize = false,
-                Location = new Point(38, 0),
-                Size = new Size(320, titleBar.Height),
-                Text = "HALCON 模板匹配",
-                Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(229, 231, 235),
-                TextAlign = ContentAlignment.MiddleLeft,
-                BackColor = Color.Transparent
+                Size = new Size(76, 2),
+                BackColor = Color.FromArgb(77, 139, 245)
             };
 
-            titleCenter = new Panel
-            {
-                Size = new Size(340, titleBar.Height),
-                Location = new Point(0, 0),
-                BackColor = Color.Transparent
-            };
             lblModelSwitch = new Label
             {
                 AutoSize = false,
-                Location = new Point(0, 0),
                 Size = new Size(40, titleBar.Height),
                 Text = "型号",
                 ForeColor = Color.FromArgb(156, 163, 175),
@@ -128,23 +118,21 @@ namespace HalconMatchingApp
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 FlatStyle = FlatStyle.Flat,
-                Location = new Point(46, 8),
-                Size = new Size(238, 22)
+                Size = new Size(210, 22)
             };
             btnRenameModel = new Button
             {
                 Text = "改名",
-                Location = new Point(288, 8),
                 Size = new Size(52, 23),
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(243, 247, 253),
-                ForeColor = Color.FromArgb(75, 85, 99),
+                BackColor = Color.FromArgb(45, 45, 48),
+                ForeColor = Color.FromArgb(156, 163, 175),
                 Cursor = Cursors.Hand,
                 TabStop = false,
                 Tag = "chrome"
             };
             btnRenameModel.FlatAppearance.BorderSize = 1;
-            btnRenameModel.FlatAppearance.BorderColor = Color.FromArgb(229, 231, 235);
+            btnRenameModel.FlatAppearance.BorderColor = Color.FromArgb(63, 63, 70);
             btnRenameModel.Click += delegate { RenameCurrentModel(); };
             cmbCreateModel.SelectedIndexChanged += delegate
             {
@@ -152,9 +140,6 @@ namespace HalconMatchingApp
                 string modelId = GetModelIdFromComboItem(cmbCreateModel.SelectedItem as string);
                 if (!string.IsNullOrEmpty(modelId)) SelectModelProfile(modelId, true, true);
             };
-            titleCenter.Controls.Add(lblModelSwitch);
-            titleCenter.Controls.Add(cmbCreateModel);
-            titleCenter.Controls.Add(btnRenameModel);
 
             btnSettings = CreateChromeButton("⚙", 40);
             btnSettings.Font = new Font("Segoe UI Symbol", 11F);
@@ -175,8 +160,12 @@ namespace HalconMatchingApp
             btnClose.MouseLeave += delegate { btnClose.ForeColor = ThemeManager.Current.TextSecondary; };
 
             titleBar.Controls.Add(titleIcon);
-            titleBar.Controls.Add(lblTitleText);
-            titleBar.Controls.Add(titleCenter);
+            titleBar.Controls.Add(btnNavTest);
+            titleBar.Controls.Add(btnNavCreate);
+            titleBar.Controls.Add(tabIndicator);
+            titleBar.Controls.Add(lblModelSwitch);
+            titleBar.Controls.Add(cmbCreateModel);
+            titleBar.Controls.Add(btnRenameModel);
             titleBar.Controls.Add(btnSettings);
             titleBar.Controls.Add(btnMinimize);
             titleBar.Controls.Add(btnMaximize);
@@ -184,12 +173,11 @@ namespace HalconMatchingApp
 
             EnableTitleBarDrag(titleBar);
             EnableTitleBarDrag(titleIcon);
-            EnableTitleBarDrag(lblTitleText);
-            EnableTitleBarDrag(titleCenter);
             EnableTitleBarDrag(lblModelSwitch);
 
             titleBar.Resize += delegate { LayoutTitleBar(); };
             Resize += delegate { UpdateMaximizeGlyph(); };
+            LayoutTitleBar();
             return titleBar;
         }
 
@@ -210,99 +198,19 @@ namespace HalconMatchingApp
                 Tag = "chrome"
             };
             btn.FlatAppearance.BorderSize = 0;
-            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(63, 63, 70);
-            btn.FlatAppearance.MouseDownBackColor = Color.FromArgb(63, 63, 70);
+            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(45, 45, 48);
+            btn.FlatAppearance.MouseDownBackColor = Color.FromArgb(45, 45, 48);
             return btn;
         }
 
-        // 让标题栏及其文字区域支持拖动窗口与双击最大化
-        private void EnableTitleBarDrag(Control ctrl)
-        {
-            ctrl.MouseDown += delegate(object sender, MouseEventArgs e)
-            {
-                if (e.Button != MouseButtons.Left) return;
-                if (e.Clicks >= 2)
-                {
-                    ToggleMaximize();
-                    return;
-                }
-                ReleaseCapture();
-                SendMessage(Handle, WmNcLButtonDown, (IntPtr)HtCaption, IntPtr.Zero);
-            };
-        }
-
-        // 重新排列标题栏控件：窗口按钮靠右，型号选择居中
-        private void LayoutTitleBar()
-        {
-            if (titleBar == null || btnClose == null) return;
-            int h = titleBar.Height;
-            int right = titleBar.ClientSize.Width - 2;
-            btnClose.Height = h;
-            btnClose.Left = right - btnClose.Width;
-            right -= btnClose.Width;
-            btnMaximize.Height = h;
-            btnMaximize.Left = right - btnMaximize.Width;
-            right -= btnMaximize.Width;
-            btnMinimize.Height = h;
-            btnMinimize.Left = right - btnMinimize.Width;
-            right -= btnMinimize.Width;
-            btnSettings.Height = h;
-            btnSettings.Left = right - btnSettings.Width - 4;
-            right -= btnSettings.Width + 4;
-
-            if (titleCenter == null) return;
-            int leftEnd = lblTitleText.Right + 16;
-            int width = titleCenter.Width;
-            int cx = (titleBar.ClientSize.Width - width) / 2;
-            if (cx < leftEnd) cx = leftEnd;
-            int maxLeft = right - 12 - width;
-            if (cx > maxLeft) cx = Math.Max(leftEnd, maxLeft);
-            titleCenter.Location = new Point(cx, 0);
-        }
-
-        // 构建 VS Code 风格工具栏：页面标签与当前页指示条
-        private Panel BuildToolBar()
-        {
-            toolBar = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = 44,
-                BackColor = Color.FromArgb(37, 37, 38)
-            };
-            toolBar.Paint += delegate(object sender, PaintEventArgs e)
-            {
-                using (Pen pen = new Pen(ThemeManager.Current.BorderSubtle))
-                {
-                    e.Graphics.DrawLine(pen, 0, toolBar.Height - 1, toolBar.Width, toolBar.Height - 1);
-                }
-            };
-
-            btnNavTest = CreateTabButton("测试", 8, 76);
-            btnNavCreate = CreateTabButton("创建模板", 88, 100);
-            btnNavTest.Click += delegate { ShowPage(0); };
-            btnNavCreate.Click += delegate { ShowPage(1); };
-            toolBar.Controls.Add(btnNavTest);
-            toolBar.Controls.Add(btnNavCreate);
-
-            tabIndicator = new Panel
-            {
-                Size = new Size(76, 2),
-                Location = new Point(8, toolBar.Height - 2),
-                BackColor = Color.FromArgb(77, 139, 245)
-            };
-            toolBar.Controls.Add(tabIndicator);
-            tabIndicator.BringToFront();
-            return toolBar;
-        }
-
-        // 创建工具栏上的页面标签按钮
-        private Button CreateTabButton(string text, int left, int width)
+        // 创建标题栏上的页面标签按钮
+        private Button CreateTabButton(string text, int width)
         {
             Button btn = new Button
             {
                 Text = text,
-                Location = new Point(left, 0),
-                Size = new Size(width, 42),
+                Location = new Point(0, 0),
+                Size = new Size(width, titleBar.Height),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = Color.FromArgb(37, 37, 38),
                 ForeColor = Color.FromArgb(156, 163, 175),
@@ -319,15 +227,89 @@ namespace HalconMatchingApp
             return btn;
         }
 
-        // 按当前主题刷新标题栏、工具栏、标签与窗口按钮的配色
+        // 让标题栏的空白区域支持拖动窗口与双击最大化
+        private void EnableTitleBarDrag(Control ctrl)
+        {
+            ctrl.MouseDown += delegate(object sender, MouseEventArgs e)
+            {
+                if (e.Button != MouseButtons.Left) return;
+                if (e.Clicks >= 2)
+                {
+                    ToggleMaximize();
+                    return;
+                }
+                ReleaseCapture();
+                SendMessage(Handle, WmNcLButtonDown, (IntPtr)HtCaption, IntPtr.Zero);
+            };
+        }
+
+        // 重新排列标题栏控件：图标与标签靠左，型号选择与窗口按钮靠右
+        private void LayoutTitleBar()
+        {
+            if (titleBar == null || btnClose == null) return;
+            int h = titleBar.Height;
+
+            titleIcon.Location = new Point(12, (h - titleIcon.Height) / 2);
+            if (btnNavTest != null && btnNavCreate != null)
+            {
+                btnNavTest.Height = h;
+                btnNavTest.Left = titleIcon.Right + 14;
+                btnNavCreate.Height = h;
+                btnNavCreate.Left = btnNavTest.Right;
+            }
+
+            int right = titleBar.ClientSize.Width - 2;
+            btnClose.Height = h;
+            btnClose.Left = right - btnClose.Width;
+            right -= btnClose.Width;
+            btnMaximize.Height = h;
+            btnMaximize.Left = right - btnMaximize.Width;
+            right -= btnMaximize.Width;
+            btnMinimize.Height = h;
+            btnMinimize.Left = right - btnMinimize.Width;
+            right -= btnMinimize.Width;
+            btnSettings.Height = h;
+            btnSettings.Left = right - btnSettings.Width - 4;
+            right -= btnSettings.Width + 4;
+
+            if (btnRenameModel != null)
+            {
+                btnRenameModel.Top = (h - btnRenameModel.Height) / 2;
+                btnRenameModel.Left = right - 12 - btnRenameModel.Width;
+                int comboRight = btnRenameModel.Left - 6;
+                if (cmbCreateModel != null)
+                {
+                    cmbCreateModel.Top = (h - cmbCreateModel.Height) / 2;
+                    cmbCreateModel.Left = comboRight - cmbCreateModel.Width;
+                    comboRight = cmbCreateModel.Left;
+                }
+                if (lblModelSwitch != null)
+                {
+                    lblModelSwitch.Location = new Point(comboRight - 6 - lblModelSwitch.Width, 0);
+                    lblModelSwitch.Height = h;
+                }
+            }
+
+            UpdateTabIndicator();
+        }
+
+        // 把当前页标签的底部指示条移动到对应标签下方
+        private void UpdateTabIndicator()
+        {
+            if (tabIndicator == null || btnNavTest == null || btnNavCreate == null || titleBar == null) return;
+            Button activeTab = currentPage == 0 ? btnNavTest : btnNavCreate;
+            tabIndicator.Location = new Point(activeTab.Left, titleBar.Height - 2);
+            tabIndicator.Width = activeTab.Width;
+            tabIndicator.BringToFront();
+        }
+
+        // 按当前主题刷新标题栏、标签与窗口按钮的配色
         private void ApplyChromeTheme()
         {
-            if (titleBar == null || toolBar == null) return;
+            if (titleBar == null) return;
             ThemePalette theme = ThemeManager.Current;
 
-            titleBar.BackColor = theme.SurfaceAlt;
-            titleCenter.BackColor = theme.SurfaceAlt;
-            lblTitleText.ForeColor = theme.TextPrimary;
+            titleBar.BackColor = theme.Surface;
             lblModelSwitch.ForeColor = theme.TextSecondary;
             titleIcon.BackColor = theme.Accent;
             titleIcon.Invalidate();
@@ -337,16 +319,15 @@ namespace HalconMatchingApp
             {
                 Button btn = windowButtons[i];
                 if (btn == null) continue;
-                btn.BackColor = theme.SurfaceAlt;
+                btn.BackColor = theme.Surface;
                 btn.ForeColor = theme.TextSecondary;
                 btn.FlatAppearance.BorderSize = 0;
-                btn.FlatAppearance.MouseOverBackColor = theme.Surface;
-                btn.FlatAppearance.MouseDownBackColor = theme.Surface;
+                btn.FlatAppearance.MouseOverBackColor = theme.SurfaceAlt;
+                btn.FlatAppearance.MouseDownBackColor = theme.SurfaceAlt;
             }
             btnClose.FlatAppearance.MouseOverBackColor = Color.FromArgb(232, 17, 35);
             btnClose.FlatAppearance.MouseDownBackColor = Color.FromArgb(196, 12, 28);
 
-            toolBar.BackColor = theme.Surface;
             bool testActive = currentPage == 0;
             btnNavTest.BackColor = testActive ? theme.WindowBackground : theme.Surface;
             btnNavCreate.BackColor = testActive ? theme.Surface : theme.WindowBackground;
@@ -356,12 +337,8 @@ namespace HalconMatchingApp
             btnNavCreate.FlatAppearance.MouseOverBackColor = testActive ? theme.SurfaceAlt : theme.WindowBackground;
             btnNavTest.FlatAppearance.MouseDownBackColor = btnNavTest.FlatAppearance.MouseOverBackColor;
             btnNavCreate.FlatAppearance.MouseDownBackColor = btnNavCreate.FlatAppearance.MouseOverBackColor;
-
             tabIndicator.BackColor = theme.Accent;
-            Button activeTab = testActive ? btnNavTest : btnNavCreate;
-            tabIndicator.Location = new Point(activeTab.Left, toolBar.Height - 2);
-            tabIndicator.Width = activeTab.Width;
-            tabIndicator.BringToFront();
+            UpdateTabIndicator();
 
             if (cmbCreateModel != null)
             {
@@ -370,11 +347,11 @@ namespace HalconMatchingApp
             }
             if (btnRenameModel != null)
             {
-                btnRenameModel.BackColor = theme.Surface;
+                btnRenameModel.BackColor = theme.SurfaceAlt;
                 btnRenameModel.ForeColor = theme.TextSecondary;
                 btnRenameModel.FlatAppearance.BorderColor = theme.Border;
-                btnRenameModel.FlatAppearance.MouseOverBackColor = theme.SurfaceAlt;
-                btnRenameModel.FlatAppearance.MouseDownBackColor = theme.SurfaceAlt;
+                btnRenameModel.FlatAppearance.MouseOverBackColor = theme.WindowBackground;
+                btnRenameModel.FlatAppearance.MouseDownBackColor = theme.WindowBackground;
             }
         }
 
@@ -393,9 +370,15 @@ namespace HalconMatchingApp
             btnMaximize.Text = WindowState == FormWindowState.Maximized ? "❐" : "□";
         }
 
-        // 处理无边框窗口的缩放命中测试与最大化边界
+        // 处理无边框窗口的缩放命中测试、客户区计算与最大化边界
         protected override void WndProc(ref Message m)
         {
+            // 去掉系统非客户区边框（避免标题栏上方出现一条系统边框线）
+            if (m.Msg == WmNcCalcSize && m.WParam != IntPtr.Zero)
+            {
+                m.Result = IntPtr.Zero;
+                return;
+            }
             if (m.Msg == WmGetMinMaxInfo)
             {
                 base.WndProc(ref m);

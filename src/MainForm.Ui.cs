@@ -22,7 +22,6 @@ namespace HalconMatchingApp
             pageHost.Controls.Add(pageTest);
 
             Panel title = BuildTitleBar();
-            Panel tools = BuildToolBar();
 
             Panel statusBar = new Panel
             {
@@ -47,7 +46,6 @@ namespace HalconMatchingApp
             }
 
             Controls.Add(pageHost);
-            Controls.Add(tools);
             Controls.Add(title);
             Controls.Add(statusBar);
             ApplyModernTheme(this);

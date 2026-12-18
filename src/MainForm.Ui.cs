@@ -445,6 +445,8 @@ namespace HalconMatchingApp
             leftFlow.Controls.Add(grpMatch);
             leftFlow.Controls.Add(grpActions);
             left.Controls.Add(leftFlow);
+            leftFlow.Resize += delegate { FitGroupBoxes(leftFlow); };
+            FitGroupBoxes(leftFlow);
 
             Panel center = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
             lblTestPixelInfo = new Label
@@ -726,6 +728,8 @@ namespace HalconMatchingApp
             leftFlow.Controls.Add(grpModelParams);
             leftFlow.Controls.Add(grpActions);
             left.Controls.Add(leftFlow);
+            leftFlow.Resize += delegate { FitGroupBoxes(leftFlow); };
+            FitGroupBoxes(leftFlow);
 
             Panel center = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
             Panel header = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.White };
@@ -1043,6 +1047,18 @@ namespace HalconMatchingApp
                 BackColor = Color.White,
                 Margin = new Padding(0, 0, 0, 8)
             };
+        }
+
+        // 让参数卡片宽度跟随左侧面板，拖动分栏时内容同步伸缩
+        private void FitGroupBoxes(FlowLayoutPanel flow)
+        {
+            int available = flow.ClientSize.Width - flow.Padding.Horizontal;
+            if (available <= 0) return;
+            foreach (Control card in flow.Controls)
+            {
+                int width = Math.Max(220, available - card.Margin.Horizontal);
+                if (card.Width != width) card.Width = width;
+            }
         }
 
         // 创建两列参数布局表格

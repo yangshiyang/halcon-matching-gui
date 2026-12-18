@@ -6,6 +6,7 @@ namespace HalconMatchingApp
     // 测试流程：读取原图 -> scale_image -> 读取模板 -> 在 ImageScaled 上匹配 -> 轮廓变换 -> 汇总。
     public partial class MainForm
     {
+        // 构建极柱正面Cu的模型配置
         private static ModelProfile BuildModel2FrontCuProfile()
         {
             return new ModelProfile

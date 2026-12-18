@@ -6,6 +6,7 @@ namespace HalconMatchingApp
     // 测试流程：读取原图 -> 读取模板 -> 在原图上匹配 -> 轮廓变换 -> 汇总。
     public partial class MainForm
     {
+        // 构建极柱正面Al的模型配置
         private static ModelProfile BuildModel3FrontAlProfile()
         {
             return new ModelProfile

@@ -29,6 +29,7 @@ namespace HalconMatchingApp
             BackColor = theme.WindowBackground;
             ForeColor = theme.TextPrimary;
             Font = new Font("Microsoft YaHei UI", 9F);
+            DoubleBuffered = true;
 
             Label lblSection = new Label
             {

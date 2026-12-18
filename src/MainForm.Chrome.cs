@@ -24,6 +24,9 @@ namespace HalconMatchingApp
         private Button btnMinimize;
         private Button btnMaximize;
         private Button btnClose;
+        private Rectangle lastNormalBounds = Rectangle.Empty;
+        private Rectangle restoreTarget = Rectangle.Empty;
+        private bool cameFromMaximized;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct NativePoint
@@ -146,18 +149,20 @@ namespace HalconMatchingApp
             btnSettings.Click += delegate { OpenSettingsDialog(); };
 
             btnMinimize = CreateChromeButton("─", 46);
-            btnMinimize.Font = new Font("Segoe UI Symbol", 9F);
             btnMinimize.Click += delegate { WindowState = FormWindowState.Minimized; };
 
             btnMaximize = CreateChromeButton("□", 46);
-            btnMaximize.Font = new Font("Segoe UI Symbol", 9F);
             btnMaximize.Click += delegate { ToggleMaximize(); };
 
             btnClose = CreateChromeButton("✕", 46);
-            btnClose.Font = new Font("Segoe UI Symbol", 9F);
             btnClose.Click += delegate { Close(); };
-            btnClose.MouseEnter += delegate { btnClose.ForeColor = Color.White; };
-            btnClose.MouseLeave += delegate { btnClose.ForeColor = ThemeManager.Current.TextSecondary; };
+            btnClose.MouseEnter += delegate { btnClose.ForeColor = Color.White; btnClose.Invalidate(); };
+            btnClose.MouseLeave += delegate { btnClose.ForeColor = ThemeManager.Current.TextSecondary; btnClose.Invalidate(); };
+
+            // 窗口按钮图标改为自绘，避免字体缺字或状态不同步
+            AttachWindowGlyph(btnMinimize, 0);
+            AttachWindowGlyph(btnMaximize, 1);
+            AttachWindowGlyph(btnClose, 2);
 
             titleBar.Controls.Add(titleIcon);
             titleBar.Controls.Add(btnNavTest);
@@ -374,14 +379,97 @@ namespace HalconMatchingApp
         private void UpdateMaximizeGlyph()
         {
             if (btnMaximize == null) return;
-            btnMaximize.Text = WindowState == FormWindowState.Maximized ? "❐" : "□";
+            btnMaximize.Invalidate();
+        }
+
+        // 为窗口按钮绑定自绘图标：0 最小化、1 最大化/还原、2 关闭
+        private void AttachWindowGlyph(Button btn, int kind)
+        {
+            btn.Text = "";
+            btn.Paint += delegate(object sender, PaintEventArgs e)
+            {
+                Graphics g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.None;
+                g.PixelOffsetMode = PixelOffsetMode.Half;
+                int cx = btn.Width / 2;
+                int cy = btn.Height / 2;
+                using (Pen pen = new Pen(btn.ForeColor))
+                {
+                    if (kind == 0)
+                    {
+                        g.DrawLine(pen, cx - 5, cy, cx + 5, cy);
+                    }
+                    else if (kind == 1)
+                    {
+                        if (WindowState == FormWindowState.Maximized)
+                        {
+                            g.DrawRectangle(pen, cx - 5, cy - 3, 8, 8);
+                            g.DrawLine(pen, cx - 3, cy - 5, cx + 3, cy - 5);
+                            g.DrawLine(pen, cx + 3, cy - 5, cx + 3, cy + 1);
+                        }
+                        else
+                        {
+                            g.DrawRectangle(pen, cx - 5, cy - 5, 10, 10);
+                        }
+                    }
+                    else
+                    {
+                        g.DrawLine(pen, cx - 4, cy - 4, cx + 4, cy + 4);
+                        g.DrawLine(pen, cx - 4, cy + 4, cx + 4, cy - 4);
+                    }
+                }
+            };
+        }
+
+        // 判断两个矩形是否只相差几个像素
+        private static bool IsNear(Rectangle a, Rectangle b, int tolerance)
+        {
+            return Math.Abs(a.Left - b.Left) <= tolerance && Math.Abs(a.Top - b.Top) <= tolerance
+                && Math.Abs(a.Width - b.Width) <= tolerance && Math.Abs(a.Height - b.Height) <= tolerance;
+        }
+
+        // 记录普通状态下的窗口位置，并在还原后校正系统追加的边框尺寸
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (WindowState == FormWindowState.Maximized)
+            {
+                cameFromMaximized = true;
+                UpdateMaximizeGlyph();
+                return;
+            }
+            if (WindowState != FormWindowState.Normal)
+            {
+                UpdateMaximizeGlyph();
+                return;
+            }
+            bool dragging = (Control.MouseButtons & MouseButtons.Left) == MouseButtons.Left;
+            if (cameFromMaximized)
+            {
+                cameFromMaximized = false;
+                restoreTarget = lastNormalBounds;
+            }
+            else if (!restoreTarget.IsEmpty && !dragging
+                && Math.Abs(Bounds.Left - restoreTarget.Left) <= 2 && Math.Abs(Bounds.Top - restoreTarget.Top) <= 2
+                && Math.Abs(Bounds.Width - restoreTarget.Width) <= 20 && Math.Abs(Bounds.Height - restoreTarget.Height) <= 20
+                && Bounds.Size != restoreTarget.Size)
+            {
+                Bounds = restoreTarget;
+                restoreTarget = Rectangle.Empty;
+            }
+            else if (!restoreTarget.IsEmpty && (dragging || Math.Abs(Bounds.Left - restoreTarget.Left) > 2 || Math.Abs(Bounds.Top - restoreTarget.Top) > 2))
+            {
+                restoreTarget = Rectangle.Empty;
+            }
+            lastNormalBounds = Bounds;
+            UpdateMaximizeGlyph();
         }
 
         // 处理无边框窗口的缩放命中测试、客户区计算与最大化边界
         protected override void WndProc(ref Message m)
         {
-            // 去掉系统非客户区边框（避免标题栏上方出现一条系统边框线）
-            if (m.Msg == WmNcCalcSize && m.WParam != IntPtr.Zero)
+            // 最大化时去掉系统非客户区，避免按钮上方出现系统边框
+            if (m.Msg == WmNcCalcSize && m.WParam != IntPtr.Zero && WindowState == FormWindowState.Maximized)
             {
                 m.Result = IntPtr.Zero;
                 return;

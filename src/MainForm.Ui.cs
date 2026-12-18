@@ -870,6 +870,16 @@ namespace HalconMatchingApp
             }
         }
 
+        // 递归启用控件双缓冲，减少重绘闪烁
+        private static void EnableDoubleBuffering(Control root)
+        {
+            if (root == null) return;
+            System.Reflection.PropertyInfo info = typeof(Control).GetProperty("DoubleBuffered",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (info != null) info.SetValue(root, true, null);
+            foreach (Control child in root.Controls) EnableDoubleBuffering(child);
+        }
+
         // 为控件设置圆角显示区域
         private static void ApplyRoundedRegion(Control ctrl, int radius)
         {

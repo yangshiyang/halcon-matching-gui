@@ -179,6 +179,7 @@ namespace HalconMatchingApp
             LoadSettings();
             HandleCreated += delegate { ThemeManager.ApplyTitleBarTheme(this); };
             ThemeManager.ApplyTheme(this);
+            ApplyChromeTheme();
             if (!string.IsNullOrEmpty(pendingModelId)) SelectModelProfile(pendingModelId, false, false);
             else SelectModelProfile("1", true, false);
             ShowPage(0);

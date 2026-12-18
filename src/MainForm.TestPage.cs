@@ -572,7 +572,6 @@ namespace HalconMatchingApp
                     suppressListEvents = false;
                     currentTestImagePath = file;
                     SetTestTitle(string.Format("批量匹配 ({0}/{1}): {2}", i + 1, lstImages.Items.Count, Path.GetFileName(file)), false);
-                    lblStatus.Text = lblTestStepTitle.Text;
                     TestParams p = ReadTestParams();
                     p.ImagePath = file;
                     try

@@ -109,7 +109,6 @@ namespace HalconMatchingApp
         private Button btnTestOpenSingle;
         private Button btnTestBatch;
         private Button btnTestStop;
-        private Label lblTestStepTitle;
         private Label lblTestPixelInfo;
         private Label lblTestStepInfo;
         private ListBox lstTestSteps;

@@ -225,18 +225,15 @@ namespace HalconMatchingApp
             });
             Button btnBrowseDir = CreateSmallButton("选择目录...", async delegate
             {
-                using (FolderBrowserDialog dlg = new FolderBrowserDialog())
+                string selected = FolderPicker.Show(Handle, txtImageDir.Text.Replace('/', '\\'), "选择测试图片目录");
+                if (!string.IsNullOrEmpty(selected))
                 {
-                    dlg.SelectedPath = txtImageDir.Text.Replace('/', '\\');
-                    if (dlg.ShowDialog() == DialogResult.OK)
-                    {
-                        string selectedDir = dlg.SelectedPath.Replace('\\', '/');
-                        if (currentProfile != null) currentProfile.TestImageDir = selectedDir;
-                        txtImageDir.Text = selectedDir;
-                        RefreshFileList();
-                        SaveSettings();
-                        if (!isBusy && lstImages.SelectedItem != null) await RunTestStepsAsync(1);
-                    }
+                    string selectedDir = selected.Replace('\\', '/');
+                    if (currentProfile != null) currentProfile.TestImageDir = selectedDir;
+                    txtImageDir.Text = selectedDir;
+                    RefreshFileList();
+                    SaveSettings();
+                    if (!isBusy && lstImages.SelectedItem != null) await RunTestStepsAsync(1);
                 }
             });
             btnTestOpenSingle = CreateSmallButton("选择单图...", async delegate
@@ -370,17 +367,6 @@ namespace HalconMatchingApp
             left.Controls.Add(leftFlow);
 
             Panel center = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
-            Panel header = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.White };
-            lblTestStepTitle = new Label
-            {
-                Dock = DockStyle.Fill,
-                Text = "等待执行步骤：请选择测试图片并点击 [单步执行]",
-                Font = new Font(Font.FontFamily, 10.5F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(71, 85, 105),
-                TextAlign = ContentAlignment.MiddleLeft,
-                Padding = new Padding(8, 0, 8, 0)
-            };
-            header.Controls.Add(lblTestStepTitle);
             Panel pixelBar = new Panel
             {
                 Dock = DockStyle.Top,
@@ -414,7 +400,6 @@ namespace HalconMatchingApp
             canvasWrap.Controls.Add(picTestCanvas);
             center.Controls.Add(canvasWrap);
             center.Controls.Add(pixelBar);
-            center.Controls.Add(header);
 
             Panel right = new Panel { Dock = DockStyle.Right, Width = 410, Padding = new Padding(8) };
             TableLayoutPanel rightLayout = new TableLayoutPanel
@@ -1192,11 +1177,12 @@ namespace HalconMatchingApp
             btnTestStop.Enabled = batchRunning;
         }
 
-        // 设置测试步骤标题文字及错误颜色
+        // 在状态栏显示测试步骤信息及错误颜色
         private void SetTestTitle(string text, bool isError)
         {
-            lblTestStepTitle.Text = text;
-            lblTestStepTitle.ForeColor = isError ? Color.FromArgb(220, 38, 38) : Color.FromArgb(71, 85, 105);
+            if (lblStatus == null) return;
+            lblStatus.Text = text;
+            lblStatus.ForeColor = isError ? ThemeManager.Current.Danger : ThemeManager.Current.TextSecondary;
         }
 
         // 设置创建步骤标题文字及错误颜色

@@ -23,7 +23,7 @@ if (-not $halconDll) {
     else { throw "Cannot find halcondotnet.dll under $halconRoot" }
 }
 
-$srcFile = Join-Path $workDir "HalconMatchingGui.src"
+$srcFile = Join-Path $workDir "HalconMatchingGui.cs"
 if (-not (Test-Path -LiteralPath $srcFile)) {
     throw "Cannot find source file: $srcFile"
 }

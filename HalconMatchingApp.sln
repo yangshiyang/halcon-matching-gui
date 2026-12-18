@@ -1,0 +1,21 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 16
+VisualStudioVersion = 16.0.31205.134
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HalconMatchingApp", "HalconMatchingApp.csproj", "{8B3C3E1A-6F2D-4B7A-9C5E-1D2F3A4B5C6D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8B3C3E1A-6F2D-4B7A-9C5E-1D2F3A4B5C6D}.Debug|x64.ActiveCfg = Debug|x64
+		{8B3C3E1A-6F2D-4B7A-9C5E-1D2F3A4B5C6D}.Debug|x64.Build.0 = Debug|x64
+		{8B3C3E1A-6F2D-4B7A-9C5E-1D2F3A4B5C6D}.Release|x64.ActiveCfg = Release|x64
+		{8B3C3E1A-6F2D-4B7A-9C5E-1D2F3A4B5C6D}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

@@ -23,12 +23,20 @@
 
 ## 目录说明
 
-- `HalconMatchingGui.src`：C# WinForms 主程序源码
+- `HalconMatchingGui.cs`：C# WinForms 主程序源码
+- `HalconMatchingApp.sln` / `HalconMatchingApp.csproj`：Visual Studio 2019 解决方案与项目文件
 - `build_exe.ps1` / `build_exe.bat`：编译脚本，生成 `HalconMatchingApp.exe`
 - `模板匹配_铆压_极柱正面Lanmo.hdev`：参考 HALCON 脚本
 - `demo_images/`：本地示例图片（未纳入版本库）
 
 ## 编译
+
+### 使用 Visual Studio
+
+用 Visual Studio 2019 打开 `HalconMatchingApp.sln`，选择 `Debug|x64` 或 `Release|x64` 直接生成运行。
+项目文件 `HalconMatchingApp.csproj` 引用同目录下的 `halcondotnet.dll`。
+
+### 使用命令行
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build_exe.ps1

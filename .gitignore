@@ -22,3 +22,8 @@ demo_images/
 
 # Internal notes
 AGENTS.md
+
+# Visual Studio
+.vs/
+*.user
+*.suo

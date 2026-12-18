@@ -244,23 +244,35 @@ namespace HalconMatchingApp
         // 让标题栏的空白区域支持拖动窗口与双击最大化
         private void EnableTitleBarDrag(Control ctrl)
         {
+            int lastClickTick = 0;
+            Point lastClickPoint = Point.Empty;
+            bool skipNextDoubleClick = false;
             ctrl.MouseDown += delegate(object sender, MouseEventArgs e)
             {
                 if (e.Button != MouseButtons.Left) return;
-                if (e.Clicks >= 2)
+                // 系统拖动会吞掉双击状态，这里自己判断双击
+                bool isDoubleClick = e.Clicks >= 2
+                    || (lastClickTick != 0
+                        && Environment.TickCount - lastClickTick < SystemInformation.DoubleClickTime
+                        && Math.Abs(e.X - lastClickPoint.X) <= SystemInformation.DoubleClickSize.Width
+                        && Math.Abs(e.Y - lastClickPoint.Y) <= SystemInformation.DoubleClickSize.Height);
+                lastClickTick = Environment.TickCount;
+                lastClickPoint = e.Location;
+                if (isDoubleClick && !skipNextDoubleClick)
                 {
+                    lastClickTick = 0;
                     ToggleMaximize();
                     return;
                 }
+                skipNextDoubleClick = false;
                 if (isMaximized)
                 {
-                    // 从最大化拖动时先还原，并让窗口跟随鼠标
-                    Rectangle target = preMaxBounds.IsEmpty ? Screen.FromHandle(Handle).WorkingArea : preMaxBounds;
-                    Point cursor = Cursor.Position;
-                    int offsetX = Math.Max(40, Math.Min(target.Width - 80, cursor.X - Bounds.Left));
+                    // 最大化时单击标题栏先还原到原来的位置，不进入拖动
                     isMaximized = false;
-                    Bounds = new Rectangle(cursor.X - offsetX, cursor.Y - Math.Min(e.Y, 20), target.Width, target.Height);
+                    if (!preMaxBounds.IsEmpty) Bounds = preMaxBounds;
                     UpdateMaximizeGlyph();
+                    skipNextDoubleClick = true;
+                    return;
                 }
                 ReleaseCapture();
                 SendMessage(Handle, WmNcLButtonDown, (IntPtr)HtCaption, IntPtr.Zero);

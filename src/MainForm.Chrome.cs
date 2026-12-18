@@ -13,6 +13,9 @@ namespace HalconMatchingApp
         private const int WmNcLButtonDown = 0x00A1;
         private const int WmNcCalcSize = 0x0083;
         private const int WmGetMinMaxInfo = 0x0024;
+        private const int WmSysCommand = 0x0112;
+        private const int ScMaximize = 0xF030;
+        private const int ScRestore = 0xF120;
         private const int HtCaption = 0x0002;
         private const int ResizeBorder = 5;
 
@@ -24,9 +27,9 @@ namespace HalconMatchingApp
         private Button btnMinimize;
         private Button btnMaximize;
         private Button btnClose;
-        private Rectangle lastNormalBounds = Rectangle.Empty;
-        private Rectangle restoreTarget = Rectangle.Empty;
-        private bool cameFromMaximized;
+        private bool isMaximized;
+        private System.Windows.Forms.Timer maximizeFixTimer;
+        private Rectangle preMaxBounds = Rectangle.Empty;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct NativePoint
@@ -249,6 +252,16 @@ namespace HalconMatchingApp
                     ToggleMaximize();
                     return;
                 }
+                if (isMaximized)
+                {
+                    // 从最大化拖动时先还原，并让窗口跟随鼠标
+                    Rectangle target = preMaxBounds.IsEmpty ? Screen.FromHandle(Handle).WorkingArea : preMaxBounds;
+                    Point cursor = Cursor.Position;
+                    int offsetX = Math.Max(40, Math.Min(target.Width - 80, cursor.X - Bounds.Left));
+                    isMaximized = false;
+                    Bounds = new Rectangle(cursor.X - offsetX, cursor.Y - Math.Min(e.Y, 20), target.Width, target.Height);
+                    UpdateMaximizeGlyph();
+                }
                 ReleaseCapture();
                 SendMessage(Handle, WmNcLButtonDown, (IntPtr)HtCaption, IntPtr.Zero);
             };
@@ -367,11 +380,20 @@ namespace HalconMatchingApp
             }
         }
 
-        // 在最大化与还原之间切换窗口状态
+        // 在最大化与还原之间切换窗口（自己控制尺寸，避免系统还原时的尺寸抖动）
         private void ToggleMaximize()
         {
-            if (WindowState == FormWindowState.Maximized) WindowState = FormWindowState.Normal;
-            else WindowState = FormWindowState.Maximized;
+            if (!isMaximized)
+            {
+                preMaxBounds = Bounds;
+                isMaximized = true;
+                Bounds = Screen.FromHandle(Handle).WorkingArea;
+            }
+            else
+            {
+                isMaximized = false;
+                if (!preMaxBounds.IsEmpty) Bounds = preMaxBounds;
+            }
             UpdateMaximizeGlyph();
         }
 
@@ -401,7 +423,7 @@ namespace HalconMatchingApp
                     }
                     else if (kind == 1)
                     {
-                        if (WindowState == FormWindowState.Maximized)
+                        if (isMaximized)
                         {
                             g.DrawRectangle(pen, cx - 5, cy - 3, 8, 8);
                             g.DrawLine(pen, cx - 3, cy - 5, cx + 3, cy - 5);
@@ -428,51 +450,64 @@ namespace HalconMatchingApp
                 && Math.Abs(a.Width - b.Width) <= tolerance && Math.Abs(a.Height - b.Height) <= tolerance;
         }
 
-        // 记录普通状态下的窗口位置，并在还原后校正系统追加的边框尺寸
+        // 窗口位置被外部改变（贴边、拖动、系统调整）时同步最大化状态
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            if (WindowState == FormWindowState.Maximized)
+            if (isMaximized && WindowState == FormWindowState.Normal)
             {
-                cameFromMaximized = true;
-                UpdateMaximizeGlyph();
-                return;
+                Rectangle work = Screen.FromHandle(Handle).WorkingArea;
+                if (Bounds != work)
+                {
+                    bool sameCorner = Bounds.Left == work.Left && Bounds.Top == work.Top;
+                    bool nearSize = Math.Abs(Bounds.Width - work.Width) <= 20 && Math.Abs(Bounds.Height - work.Height) <= 20;
+                    if (sameCorner && nearSize) ScheduleMaximizeFix(work);
+                    else isMaximized = false;
+                }
             }
-            if (WindowState != FormWindowState.Normal)
-            {
-                UpdateMaximizeGlyph();
-                return;
-            }
-            bool dragging = (Control.MouseButtons & MouseButtons.Left) == MouseButtons.Left;
-            if (cameFromMaximized)
-            {
-                cameFromMaximized = false;
-                restoreTarget = lastNormalBounds;
-            }
-            else if (!restoreTarget.IsEmpty && !dragging
-                && Math.Abs(Bounds.Left - restoreTarget.Left) <= 2 && Math.Abs(Bounds.Top - restoreTarget.Top) <= 2
-                && Math.Abs(Bounds.Width - restoreTarget.Width) <= 20 && Math.Abs(Bounds.Height - restoreTarget.Height) <= 20
-                && Bounds.Size != restoreTarget.Size)
-            {
-                Bounds = restoreTarget;
-                restoreTarget = Rectangle.Empty;
-            }
-            else if (!restoreTarget.IsEmpty && (dragging || Math.Abs(Bounds.Left - restoreTarget.Left) > 2 || Math.Abs(Bounds.Top - restoreTarget.Top) > 2))
-            {
-                restoreTarget = Rectangle.Empty;
-            }
-            lastNormalBounds = Bounds;
             UpdateMaximizeGlyph();
+        }
+
+        // 延时把最大化窗口校正回工作区（系统在还原时会追加边框尺寸）
+        private void ScheduleMaximizeFix(Rectangle work)
+        {
+            if (maximizeFixTimer != null && maximizeFixTimer.Enabled) return;
+            maximizeFixTimer = new System.Windows.Forms.Timer();
+            maximizeFixTimer.Interval = 60;
+            maximizeFixTimer.Tick += delegate
+            {
+                maximizeFixTimer.Stop();
+                maximizeFixTimer.Dispose();
+                maximizeFixTimer = null;
+                if (isMaximized && WindowState == FormWindowState.Normal && Bounds != work) Bounds = work;
+            };
+            maximizeFixTimer.Start();
         }
 
         // 处理无边框窗口的缩放命中测试、客户区计算与最大化边界
         protected override void WndProc(ref Message m)
         {
-            // 最大化时去掉系统非客户区，避免按钮上方出现系统边框
-            if (m.Msg == WmNcCalcSize && m.WParam != IntPtr.Zero && WindowState == FormWindowState.Maximized)
+            // 去掉系统非客户区边框（窗口大小由自己控制）
+            if (m.Msg == WmNcCalcSize && m.WParam != IntPtr.Zero)
             {
                 m.Result = IntPtr.Zero;
                 return;
+            }
+            // 拦截系统最大化/还原命令，统一走自己的实现，避免系统还原时的尺寸抖动
+            if (m.Msg == WmSysCommand)
+            {
+                int cmd = m.WParam.ToInt32() & 0xFFF0;
+                if (cmd == ScMaximize)
+                {
+                    if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                    if (!isMaximized) ToggleMaximize();
+                    return;
+                }
+                if (cmd == ScRestore && isMaximized && WindowState == FormWindowState.Normal)
+                {
+                    ToggleMaximize();
+                    return;
+                }
             }
             if (m.Msg == WmGetMinMaxInfo)
             {

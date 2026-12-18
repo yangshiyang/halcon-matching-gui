@@ -21,89 +21,8 @@ namespace HalconMatchingApp
             pageHost.Controls.Add(pageCreate);
             pageHost.Controls.Add(pageTest);
 
-            Panel navBar = new Panel { Dock = DockStyle.Top, Height = 52, BackColor = Color.FromArgb(15, 31, 53) };
-            btnNavTest = CreateNavButton("1. 测试", 12);
-            btnNavCreate = CreateNavButton("2. 创建模板", 132);
-            btnNavTest.Click += delegate { ShowPage(0); };
-            btnNavCreate.Click += delegate { ShowPage(1); };
-
-            Label navTitle = new Label
-            {
-                Dock = DockStyle.Right,
-                Width = 380,
-                Text = "HALCON 20.11 形状模板匹配",
-                ForeColor = Color.FromArgb(143, 168, 199),
-                TextAlign = ContentAlignment.MiddleRight,
-                Padding = new Padding(0, 0, 50, 0)
-            };
-
-            btnSettings = new Button
-            {
-                Text = "⚙",
-                Size = new Size(34, 34),
-                Top = 9,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(15, 31, 53),
-                ForeColor = Color.FromArgb(185, 204, 228),
-                Font = new Font("Segoe UI Symbol", 12F),
-                Cursor = Cursors.Hand,
-                Anchor = AnchorStyles.Top | AnchorStyles.Right
-            };
-            btnSettings.FlatAppearance.BorderSize = 0;
-            btnSettings.FlatAppearance.MouseOverBackColor = Color.FromArgb(234, 244, 255);
-            btnSettings.Click += delegate { OpenSettingsDialog(); };
-            navBar.Controls.Add(btnSettings);
-            navBar.Resize += delegate { PositionSettingsButton(navBar); };
-            PositionSettingsButton(navBar);
-
-            Label lblModelSwitch = new Label
-            {
-                Text = "型号:",
-                Location = new Point(260, 7),
-                Size = new Size(42, 34),
-                ForeColor = Color.FromArgb(185, 204, 228),
-                TextAlign = ContentAlignment.MiddleLeft
-            };
-            cmbCreateModel = new ComboBox
-            {
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = new Point(304, 12),
-                Size = new Size(280, 24)
-            };
-            Button btnRenameModel = new Button
-            {
-                Text = "改名",
-                Location = new Point(590, 12),
-                Size = new Size(54, 24),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(243, 247, 253),
-                ForeColor = Color.FromArgb(75, 85, 99),
-                Cursor = Cursors.Hand
-            };
-            btnRenameModel.FlatAppearance.BorderSize = 1;
-            btnRenameModel.FlatAppearance.BorderColor = Color.FromArgb(229, 231, 235);
-            btnRenameModel.FlatAppearance.MouseOverBackColor = Color.FromArgb(234, 244, 255);
-            btnRenameModel.Click += delegate { RenameCurrentModel(); };
-            cmbCreateModel.SelectedIndexChanged += delegate
-            {
-                if (syncingModelCombo) return;
-                string modelId = GetModelIdFromComboItem(cmbCreateModel.SelectedItem as string);
-                if (!string.IsNullOrEmpty(modelId)) SelectModelProfile(modelId, true, true);
-            };
-
-            Panel navBottomLine = new Panel
-            {
-                Dock = DockStyle.Bottom,
-                Height = 2,
-                BackColor = Color.FromArgb(47, 128, 237)
-            };
-            navBar.Controls.Add(navBottomLine);
-            navBar.Controls.Add(navTitle);
-            navBar.Controls.Add(lblModelSwitch);
-            navBar.Controls.Add(cmbCreateModel);
-            navBar.Controls.Add(btnRenameModel);
-            navBar.Controls.Add(btnNavTest);
-            navBar.Controls.Add(btnNavCreate);
+            Panel title = BuildTitleBar();
+            Panel tools = BuildToolBar();
 
             Panel statusBar = new Panel
             {
@@ -128,52 +47,22 @@ namespace HalconMatchingApp
             }
 
             Controls.Add(pageHost);
-            Controls.Add(navBar);
+            Controls.Add(tools);
+            Controls.Add(title);
             Controls.Add(statusBar);
             ApplyModernTheme(this);
+            ApplyChromeTheme();
         }
 
-        // 创建带样式的导航按钮
-        private Button CreateNavButton(string text, int left)
-        {
-            Button btn = new Button
-            {
-                Text = text,
-                Location = new Point(left, 7),
-                Size = new Size(114, 34),
-                FlatStyle = FlatStyle.Flat,
-                ForeColor = Color.FromArgb(107, 114, 128),
-                BackColor = Color.FromArgb(243, 247, 253),
-                Font = new Font(Font, FontStyle.Bold),
-                Cursor = Cursors.Hand
-            };
-            btn.FlatAppearance.BorderSize = 0;
-            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(234, 244, 255);
-            return btn;
-        }
-
-        // 切换当前页面并更新导航按钮状态
+        // 切换当前页面并刷新工具栏标签状态
         private void ShowPage(int index)
         {
             currentPage = index;
             pageTest.Visible = index == 0;
             pageCreate.Visible = index == 1;
-            ThemePalette theme = ThemeManager.Current;
-            Color active = theme.Accent;
-            Color inactive = theme.SurfaceAlt;
-            btnNavTest.BackColor = index == 0 ? active : inactive;
-            btnNavCreate.BackColor = index == 1 ? active : inactive;
-            btnNavTest.ForeColor = index == 0 ? theme.AccentText : theme.TextSecondary;
-            btnNavCreate.ForeColor = index == 1 ? theme.AccentText : theme.TextSecondary;
             if (lblTestPixelInfo != null) lblTestPixelInfo.Visible = index == 0;
             if (lblCreatePixelInfo != null) lblCreatePixelInfo.Visible = index == 1;
-        }
-
-        // 把设置按钮固定在导航栏右侧
-        private void PositionSettingsButton(Panel navBar)
-        {
-            if (btnSettings == null) return;
-            btnSettings.Left = navBar.ClientSize.Width - btnSettings.Width - 10;
+            ApplyChromeTheme();
         }
 
         // 创建可拖动的分栏条：拖动时实时调整宽度，小于最小宽度即折叠，双击切换折叠/展开
@@ -977,7 +866,7 @@ namespace HalconMatchingApp
                 }
                 else if (btn != null)
                 {
-                    ApplyRoundedRegion(btn, 8);
+                    if (!"chrome".Equals(btn.Tag)) ApplyRoundedRegion(btn, 8);
                 }
                 ApplyModernTheme(ctrl);
             }

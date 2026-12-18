@@ -149,13 +149,14 @@ namespace HalconMatchingApp
         private CreateSession createSession;
         private TestSession testSession;
 
-        // 启用窗口级双缓冲（WS_EX_COMPOSITED），减少拖动分栏时的闪烁
+        // 启用窗口级双缓冲（WS_EX_COMPOSITED）并加回可缩放边框（WS_THICKFRAME），配合无边框自定义标题栏
         protected override CreateParams CreateParams
         {
             get
             {
                 CreateParams cp = base.CreateParams;
                 cp.ExStyle |= 0x02000000;
+                cp.Style |= 0x00040000 | 0x00080000;
                 return cp;
             }
         }
@@ -164,6 +165,7 @@ namespace HalconMatchingApp
         public MainForm()
         {
             Text = "HALCON 模板匹配可视化系统 - 模板匹配_铆压_极柱正面Lanmo";
+            FormBorderStyle = FormBorderStyle.None;
             ClientSize = new Size(1460, 900);
             MinimumSize = new Size(1220, 760);
             StartPosition = FormStartPosition.CenterScreen;

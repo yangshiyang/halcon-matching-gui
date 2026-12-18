@@ -73,6 +73,20 @@ namespace HalconMatchingApp
             return value.Replace("\r", " ").Replace("\n", " ");
         }
 
+        // 打开设置窗口并在主题变化后立即刷新界面
+        private void OpenSettingsDialog()
+        {
+            using (SettingsForm dlg = new SettingsForm())
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                if (dlg.SelectedTheme == ThemeManager.CurrentTheme) return;
+                ThemeManager.CurrentTheme = dlg.SelectedTheme;
+                ThemeManager.ApplyTheme(this);
+                ShowPage(currentPage);
+                SaveSettings();
+            }
+        }
+
         // 将当前界面设置写入配置文件
         private void SaveSettings()
         {
@@ -81,6 +95,7 @@ namespace HalconMatchingApp
             {
                 StringBuilder sb = new StringBuilder();
                 sb.AppendLine("Version=1");
+                sb.AppendLine("Theme=" + (ThemeManager.CurrentTheme == AppTheme.Dark ? "Dark" : "Light"));
                 sb.AppendLine("ModelId=" + (currentProfile != null ? currentProfile.Id : "1"));
                 for (int i = 0; i < ModelProfiles.Length; i++)
                 {
@@ -176,6 +191,16 @@ namespace HalconMatchingApp
                     string key = line.Substring(0, eq).Trim();
                     string value = line.Substring(eq + 1);
                     map[key] = value;
+                }
+
+                string themeValue;
+                if (map.TryGetValue("Theme", out themeValue) && string.Equals(themeValue, "Light", StringComparison.OrdinalIgnoreCase))
+                {
+                    ThemeManager.CurrentTheme = AppTheme.Light;
+                }
+                else
+                {
+                    ThemeManager.CurrentTheme = AppTheme.Dark;
                 }
 
                 string modelIdValue;

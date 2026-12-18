@@ -35,34 +35,36 @@ namespace HalconMatchingApp
             }
         }
 
-        // 绘制圆角卡片背景与阴影
+        // 绘制圆角卡片背景与阴影（配色随当前主题）
         protected override void OnPaint(PaintEventArgs e)
         {
+            ThemePalette theme = ThemeManager.Current;
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Parent != null ? Parent.BackColor : Color.FromArgb(244, 248, 254));
+            g.Clear(Parent != null ? Parent.BackColor : theme.WindowBackground);
             RectangleF rect = new RectangleF(0.5f, 0.5f, Width - 2f, Height - 2f);
+            int shadowAlpha = ThemeManager.IsDark ? 46 : 18;
             using (GraphicsPath shadowPath = RoundedRect(new RectangleF(rect.X + 1f, rect.Y + 2f, rect.Width, rect.Height), 12f))
-            using (SolidBrush shadow = new SolidBrush(Color.FromArgb(18, 17, 24, 39)))
+            using (SolidBrush shadow = new SolidBrush(Color.FromArgb(shadowAlpha, 0, 0, 0)))
             {
                 g.FillPath(shadow, shadowPath);
             }
             using (GraphicsPath path = RoundedRect(rect, 12f))
             {
-                using (SolidBrush bg = new SolidBrush(Color.White))
+                using (SolidBrush bg = new SolidBrush(theme.Surface))
                 {
                     g.FillPath(bg, path);
                 }
-                using (Pen border = new Pen(Color.FromArgb(227, 236, 248), 1f))
+                using (Pen border = new Pen(theme.Border, 1f))
                 {
                     g.DrawPath(border, path);
                 }
             }
-            using (SolidBrush accent = new SolidBrush(Color.FromArgb(47, 128, 237)))
+            using (SolidBrush accent = new SolidBrush(theme.Accent))
             {
                 g.FillRectangle(accent, 12f, 10f, 3f, 14f);
             }
-            TextRenderer.DrawText(g, Text, Font, new Point(22, 8), ForeColor,
+            TextRenderer.DrawText(g, Text, Font, new Point(22, 8), theme.TextSecondary,
                 TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         }
 

@@ -35,231 +35,119 @@ namespace HalconMatchingApp
         };
 
         private const float DefaultRoiCol1 = 634.732f;
-
         private const float DefaultRoiRow1 = 743.804f;
-
         private const float DefaultRoiCol2 = 2408.170f;
-
         private const float DefaultRoiRow2 = 2215.710f;
-
         private static readonly ModelProfile[] ModelProfiles = BuildModelProfiles();
-
         private Panel pageHost;
-
         private Panel pageTest;
-
         private Panel pageCreate;
-
         private Button btnNavTest;
-
         private Button btnNavCreate;
-
+        private Button btnSettings;
         private Label lblStatus;
-
         private int currentPage;
-
         private bool isBusy;
-
         private bool batchRunning;
-
         private CancellationTokenSource batchCts;
-
         private TextBox txtTrainImage;
-
         private TextBox txtCreateModelPath;
-
         private NumericUpDown numCThreshMin;
-
         private NumericUpDown numCThreshMax;
-
         private NumericUpDown numCOpenRadius;
-
         private NumericUpDown numCCloseRadius;
-
         private NumericUpDown numCModelLevels;
-
         private NumericUpDown numCModelAngleStart;
-
         private NumericUpDown numCModelAngleExtent;
-
         private NumericUpDown numCModelScaleMin;
-
         private NumericUpDown numCModelScaleMax;
-
         private ComboBox cmbCModelMetric;
-
         private NumericUpDown numCRoiRow1;
-
         private NumericUpDown numCRoiCol1;
-
         private NumericUpDown numCRoiRow2;
-
         private NumericUpDown numCRoiCol2;
-
         private Button btnCreateStep;
-
         private Button btnCreateRunAll;
-
         private Button btnCreateReset;
-
         private Label lblCreateStepTitle;
-
         private Label lblCreatePixelInfo;
-
         private Label lblCreateStepInfo;
-
         private ListBox lstCreateSteps;
-
         private CanvasPictureBox picCreateCanvas;
-
         private Bitmap createBitmap;
-
         private TextBox txtCreateLog;
-
         private ComboBox cmbCreateModel;
-
         private bool syncingModelCombo;
-
         private string pendingModelId;
-
         private ModelProfile currentProfile;
-
         private TextBox txtTestModelPath;
-
         private TextBox txtImageDir;
-
         private ComboBox cmbBatchKeyword;
-
         private NumericUpDown numTThreshMin;
-
         private NumericUpDown numTThreshMax;
-
         private NumericUpDown numTOpenRadius;
-
         private NumericUpDown numTCloseRadius;
-
         private NumericUpDown numTScaleImageMult;
-
         private NumericUpDown numTScaleImageAdd;
-
         private GroupBox grpTestScaleImage;
-
         private NumericUpDown numTRoiRow1;
-
         private NumericUpDown numTRoiCol1;
-
         private NumericUpDown numTRoiRow2;
-
         private NumericUpDown numTRoiCol2;
-
         private NumericUpDown numTAngleStart;
-
         private NumericUpDown numTAngleExtent;
-
         private NumericUpDown numTScaleMin;
-
         private NumericUpDown numTScaleMax;
-
         private NumericUpDown numTMinScore;
-
         private NumericUpDown numTNumMatches;
-
         private NumericUpDown numTMaxOverlap;
-
         private NumericUpDown numTNumLevels;
-
         private NumericUpDown numTGreediness;
-
         private Button btnTestStep;
-
         private Button btnTestRunAll;
-
         private Button btnTestReset;
-
         private Button btnTestOpenSingle;
-
         private Button btnTestBatch;
-
         private Button btnTestStop;
-
         private Label lblTestStepTitle;
-
         private Label lblTestPixelInfo;
-
         private Label lblTestStepInfo;
-
         private ListBox lstTestSteps;
-
         private ListBox lstImages;
-
         private ToolTip lstImagesToolTip;
-
         private int lstImagesToolTipIndex = -1;
-
         private CanvasPictureBox picTestCanvas;
-
         private Bitmap testBitmap;
-
         private DataGridView dgvResults;
-
         private TextBox txtTestLog;
-
         private string currentTestImagePath;
-
         private bool suppressListEvents;
-
         private bool syncingModelPaths;
-
         private RectangleF createRoi = MakeDefaultRoi();
-
         private RectangleF testRoi = MakeDefaultRoi();
-
         private bool syncingCreateRoi;
-
         private bool syncingTestRoi;
-
         private bool createDragging;
-
         private bool testDragging;
-
         private bool createRoiSelecting;
-
         private bool testRoiSelecting;
-
         private PointF createDragStart;
-
         private PointF createDragCurrent;
-
         private PointF testDragStart;
-
         private PointF testDragCurrent;
-
         private PixelData createPixelData;
-
         private PixelData testPixelData;
-
         private bool createPanning;
-
         private bool testPanning;
-
         private Point createPanStart;
-
         private Point testPanStart;
-
         private PointF createPanOrigin;
-
         private PointF testPanOrigin;
-
         private string settingsPath;
-
         private bool loadingSettings;
-
         private string pendingSelectedTestImage;
-
         internal bool suppressInitialPreview;
-
         private CreateSession createSession;
-
         private TestSession testSession;
 
         // 初始化主窗体界面并加载模板匹配设置
@@ -277,10 +165,12 @@ namespace HalconMatchingApp
             BindModelPathSync();
             AttachSettingsAutoSave();
             LoadSettings();
+            HandleCreated += delegate { ThemeManager.ApplyTitleBarTheme(this); };
+            ThemeManager.ApplyTheme(this);
             if (!string.IsNullOrEmpty(pendingModelId)) SelectModelProfile(pendingModelId, false, false);
             else SelectModelProfile("1", true, false);
             ShowPage(0);
-            AppendLog(txtCreateLog, "创建模板界面已就绪，默认参数取自 模板匹配_铆压_极柱正面Lanmo.hdev。");
+            AppendLog(txtCreateLog, "创建模板界面已就绪，默认参数已加载。");
             AppendLog(txtTestLog, "测试界面已就绪，默认模板: " + txtTestModelPath.Text);
             RefreshFileList();
             UpdateButtonsEnabled();

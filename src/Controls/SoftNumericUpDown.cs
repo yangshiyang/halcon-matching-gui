@@ -92,7 +92,7 @@ namespace HalconMatchingApp
             g.SmoothingMode = SmoothingMode.AntiAlias;
             float cx = Width - 11f;
             float cy = Height / 2f;
-            using (Pen pen = new Pen(Color.FromArgb(156, 163, 175), 1.6f))
+            using (Pen pen = new Pen(ThemeManager.Current.TextSecondary, 1.6f))
             {
                 pen.StartCap = LineCap.Round;
                 pen.EndCap = LineCap.Round;

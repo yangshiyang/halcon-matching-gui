@@ -30,6 +30,7 @@ src/MainForm*.cs         主窗体（按 UI / 设置 / 测试 / 创建 / 画布 
 src/Controls/            自定义控件
 src/Data/                数据类型、枚举与参数对象
 src/Sessions/            创建/测试过程的 HALCON 会话状态
+src/Theme/               深浅主题配色与运行时换肤
 src/Models/              各型号默认配置（MainForm 部分类）
 build_exe.ps1            编译脚本
 out/build/               最终可运行文件（HalconMatchingApp.exe、halcondotnet.dll）
@@ -52,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File .\build_exe.ps1
 ## 使用说明
 
 1. 双击 `out\build\HalconMatchingApp.exe` 启动；
-2. 顶部导航栏可切换 5 个型号并修改型号名称；
+2. 顶部导航栏可切换 5 个型号并修改型号名称；右上角 ⚙ 打开设置，可切换深色 / 浅色主题；
 3. 在“1. 测试”页选择测试图片目录、批量关键词，执行单步调试或批量匹配；
 4. 在“2. 创建模板”页设置预处理/模板参数并创建对应型号的 `.shm` 模板。
 

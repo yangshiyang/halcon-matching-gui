@@ -34,8 +34,27 @@ namespace HalconMatchingApp
                 Text = "HALCON 20.11 形状模板匹配",
                 ForeColor = Color.FromArgb(143, 168, 199),
                 TextAlign = ContentAlignment.MiddleRight,
-                Padding = new Padding(0, 0, 12, 0)
+                Padding = new Padding(0, 0, 50, 0)
             };
+
+            btnSettings = new Button
+            {
+                Text = "⚙",
+                Size = new Size(34, 34),
+                Top = 9,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(15, 31, 53),
+                ForeColor = Color.FromArgb(185, 204, 228),
+                Font = new Font("Segoe UI Symbol", 12F),
+                Cursor = Cursors.Hand,
+                Anchor = AnchorStyles.Top | AnchorStyles.Right
+            };
+            btnSettings.FlatAppearance.BorderSize = 0;
+            btnSettings.FlatAppearance.MouseOverBackColor = Color.FromArgb(234, 244, 255);
+            btnSettings.Click += delegate { OpenSettingsDialog(); };
+            navBar.Controls.Add(btnSettings);
+            navBar.Resize += delegate { PositionSettingsButton(navBar); };
+            PositionSettingsButton(navBar);
 
             Label lblModelSwitch = new Label
             {
@@ -133,12 +152,20 @@ namespace HalconMatchingApp
             currentPage = index;
             pageTest.Visible = index == 0;
             pageCreate.Visible = index == 1;
-            Color active = Color.FromArgb(47, 128, 237);
-            Color inactive = Color.FromArgb(243, 247, 253);
+            ThemePalette theme = ThemeManager.Current;
+            Color active = theme.Accent;
+            Color inactive = theme.SurfaceAlt;
             btnNavTest.BackColor = index == 0 ? active : inactive;
             btnNavCreate.BackColor = index == 1 ? active : inactive;
-            btnNavTest.ForeColor = index == 0 ? Color.White : Color.FromArgb(107, 114, 128);
-            btnNavCreate.ForeColor = index == 1 ? Color.White : Color.FromArgb(107, 114, 128);
+            btnNavTest.ForeColor = index == 0 ? theme.AccentText : theme.TextSecondary;
+            btnNavCreate.ForeColor = index == 1 ? theme.AccentText : theme.TextSecondary;
+        }
+
+        // 把设置按钮固定在导航栏右侧
+        private void PositionSettingsButton(Panel navBar)
+        {
+            if (btnSettings == null) return;
+            btnSettings.Left = navBar.ClientSize.Width - btnSettings.Width - 10;
         }
 
         // 构建测试页面及路径输入区域
@@ -748,22 +775,23 @@ namespace HalconMatchingApp
             list.DrawItem += delegate(object sender, DrawItemEventArgs e)
             {
                 if (e.Index < 0 || e.Index >= list.Items.Count) return;
+                ThemePalette theme = ThemeManager.Current;
                 bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
                 Color bg = selected
-                    ? Color.FromArgb(234, 244, 255)
-                    : (e.Index % 2 == 0 ? Color.White : Color.FromArgb(249, 251, 255));
+                    ? theme.SelectionBackground
+                    : (e.Index % 2 == 0 ? theme.Surface : theme.AltRow);
                 using (SolidBrush brush = new SolidBrush(bg))
                 {
                     e.Graphics.FillRectangle(brush, e.Bounds);
                 }
                 if (selected)
                 {
-                    using (SolidBrush bar = new SolidBrush(Color.FromArgb(47, 128, 237)))
+                    using (SolidBrush bar = new SolidBrush(theme.Accent))
                     {
                         e.Graphics.FillRectangle(bar, e.Bounds.X, e.Bounds.Y + 5, 3, e.Bounds.Height - 10);
                     }
                 }
-                Color fg = selected ? Color.FromArgb(30, 64, 175) : Color.FromArgb(100, 116, 139);
+                Color fg = selected ? theme.SelectionText : theme.TextMuted;
                 Rectangle textRect = new Rectangle(e.Bounds.X + 10, e.Bounds.Y, e.Bounds.Width - 12, e.Bounds.Height);
                 TextRenderer.DrawText(e.Graphics, list.Items[e.Index].ToString(), list.Font, textRect, fg,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
@@ -788,19 +816,20 @@ namespace HalconMatchingApp
             {
                 TabControl tc = (TabControl)sender;
                 if (e.Index < 0 || e.Index >= tc.TabPages.Count) return;
+                ThemePalette theme = ThemeManager.Current;
                 bool selected = e.Index == tc.SelectedIndex;
-                using (SolidBrush bg = new SolidBrush(selected ? Color.FromArgb(234, 244, 255) : Color.FromArgb(247, 250, 255)))
+                using (SolidBrush bg = new SolidBrush(selected ? theme.SelectionBackground : theme.GridHeader))
                 {
                     e.Graphics.FillRectangle(bg, e.Bounds);
                 }
                 if (selected)
                 {
-                    using (SolidBrush line = new SolidBrush(Color.FromArgb(47, 128, 237)))
+                    using (SolidBrush line = new SolidBrush(theme.Accent))
                     {
                         e.Graphics.FillRectangle(line, e.Bounds.X + 10, e.Bounds.Bottom - 3, e.Bounds.Width - 20, 2);
                     }
                 }
-                Color fg = selected ? Color.FromArgb(47, 128, 237) : Color.FromArgb(107, 114, 128);
+                Color fg = selected ? theme.Accent : theme.TextSecondary;
                 TextRenderer.DrawText(e.Graphics, tc.TabPages[e.Index].Text, tc.Font, e.Bounds, fg,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             };
@@ -810,10 +839,8 @@ namespace HalconMatchingApp
         private void AttachInputFocus(Control ctrl)
         {
             if (ctrl == null) return;
-            Color normal = Color.FromArgb(243, 247, 253);
-            Color focused = Color.White;
-            ctrl.Enter += delegate { ctrl.BackColor = focused; };
-            ctrl.Leave += delegate { ctrl.BackColor = normal; };
+            ctrl.Enter += delegate { ctrl.BackColor = ThemeManager.Current.InputFocused; };
+            ctrl.Leave += delegate { ctrl.BackColor = ThemeManager.Current.InputBackground; };
         }
 
         // 递归应用现代化控件主题样式
@@ -856,15 +883,16 @@ namespace HalconMatchingApp
                     cb.DrawItem += delegate(object sender, DrawItemEventArgs e)
                     {
                         ComboBox combo = (ComboBox)sender;
+                        ThemePalette theme = ThemeManager.Current;
                         bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-                        Color bg = selected ? Color.FromArgb(234, 244, 255) : Color.White;
+                        Color bg = selected ? theme.SelectionBackground : theme.Surface;
                         using (SolidBrush brush = new SolidBrush(bg))
                         {
                             e.Graphics.FillRectangle(brush, e.Bounds);
                         }
                         if (e.Index >= 0 && e.Index < combo.Items.Count)
                         {
-                            Color fg = selected ? Color.FromArgb(30, 64, 175) : Color.FromArgb(71, 85, 105);
+                            Color fg = selected ? theme.SelectionText : theme.TextSecondary;
                             Rectangle r = new Rectangle(e.Bounds.X + 6, e.Bounds.Y, e.Bounds.Width - 8, e.Bounds.Height);
                             TextRenderer.DrawText(e.Graphics, combo.Items[e.Index].ToString(), combo.Font, r, fg,
                                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);

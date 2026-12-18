@@ -176,19 +176,49 @@ namespace HalconMatchingApp
             btnSettings.Left = navBar.ClientSize.Width - btnSettings.Width - 10;
         }
 
-        // 创建可拖动的分栏条；拖到边缘可折叠面板，双击可在折叠/展开间切换
-        private Splitter CreateSplitter(DockStyle dock, Panel target, int minExtra)
+        // 创建可拖动的分栏条：拖动时实时调整宽度，拖到边缘可折叠，双击切换折叠/展开
+        private Panel CreateSplitter(DockStyle dock, Panel target, int minExtra)
         {
-            Splitter splitter = new Splitter
+            Panel splitter = new Panel
             {
                 Dock = dock,
                 Width = 5,
-                MinSize = 0,
-                MinExtra = minExtra,
                 BackColor = Color.FromArgb(227, 236, 248),
                 Cursor = Cursors.VSplit
             };
+            bool dragging = false;
+            int startMouseX = 0;
+            int startWidth = 0;
             int lastWidth = target.Width;
+
+            splitter.MouseDown += delegate(object sender, MouseEventArgs e)
+            {
+                if (e.Button != MouseButtons.Left) return;
+                dragging = true;
+                startMouseX = Cursor.Position.X;
+                startWidth = target.Width;
+                splitter.Capture = true;
+            };
+            splitter.MouseMove += delegate
+            {
+                if (!dragging) return;
+                int delta = Cursor.Position.X - startMouseX;
+                int width = dock == DockStyle.Left ? startWidth + delta : startWidth - delta;
+                int available = splitter.Parent != null ? splitter.Parent.ClientSize.Width : width + minExtra;
+                width = Math.Max(0, Math.Min(width, available - minExtra - splitter.Width));
+                if (target.Width == width) return;
+                target.Width = width;
+                target.PerformLayout();
+                target.Update();
+            };
+            splitter.MouseUp += delegate
+            {
+                if (!dragging) return;
+                dragging = false;
+                splitter.Capture = false;
+                if (target.Width < 24) target.Width = 0;
+                if (target.Width > 0) lastWidth = target.Width;
+            };
             splitter.DoubleClick += delegate
             {
                 if (target.Width > 0)
@@ -199,6 +229,20 @@ namespace HalconMatchingApp
                 else
                 {
                     target.Width = lastWidth;
+                }
+                target.PerformLayout();
+                target.Update();
+            };
+            splitter.Paint += delegate(object sender, PaintEventArgs e)
+            {
+                using (SolidBrush brush = new SolidBrush(ThemeManager.Current.TextMuted))
+                {
+                    int cx = splitter.Width / 2 - 1;
+                    int cy = splitter.Height / 2;
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        e.Graphics.FillEllipse(brush, cx, cy + i * 9 - 1, 3, 3);
+                    }
                 }
             };
             return splitter;
@@ -540,8 +584,8 @@ namespace HalconMatchingApp
             rightLayout.Controls.Add(tabs, 0, 2);
             right.Controls.Add(rightLayout);
 
-            Splitter splitterLeft = CreateSplitter(DockStyle.Left, left, 400);
-            Splitter splitterRight = CreateSplitter(DockStyle.Right, right, 400);
+            Panel splitterLeft = CreateSplitter(DockStyle.Left, left, 560);
+            Panel splitterRight = CreateSplitter(DockStyle.Right, right, 510);
             page.Controls.Add(center);
             page.Controls.Add(splitterRight);
             page.Controls.Add(right);
@@ -747,8 +791,8 @@ namespace HalconMatchingApp
             rightLayout.Controls.Add(grpLog, 0, 1);
             right.Controls.Add(rightLayout);
 
-            Splitter splitterLeft = CreateSplitter(DockStyle.Left, left, 360);
-            Splitter splitterRight = CreateSplitter(DockStyle.Right, right, 360);
+            Panel splitterLeft = CreateSplitter(DockStyle.Left, left, 530);
+            Panel splitterRight = CreateSplitter(DockStyle.Right, right, 530);
             page.Controls.Add(center);
             page.Controls.Add(splitterRight);
             page.Controls.Add(right);

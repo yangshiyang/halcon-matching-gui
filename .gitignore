@@ -1,28 +1,34 @@
-# Build outputs
-out/
-*.exe
-*.pdb
-bin/
-obj/
-release/
-
-# HALCON binary assets
-halcondotnet.dll
-*.shm
-*.hdvp
-
-# Local runtime configuration and logs
-startup_error.txt
-self_test_result.txt
-self_test_model.shm
-
-# Local sample/product images
-demo_images/
-
-# Internal notes
-AGENTS.md
-
-# Visual Studio
+# Visual Studio 生成物 / 缓存
 .vs/
+x64/
+Debug/
+Release/
 *.user
 *.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.VC.opendb
+*.aps
+
+# 编译中间文件
+*.obj
+*.pdb
+*.ilk
+*.exe
+*.lib
+*.exp
+*.iobj
+*.ipdb
+*.idb
+*.tlog
+*.lastbuildstate
+*.log
+*.res
+*.tmp
+
+# TSD 导出产物
+decrypted/
+decrypted.tmp/
+.tsd-export-status.json
+

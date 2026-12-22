@@ -4,6 +4,7 @@
 #include "modelprofile.h"
 #include "settingsdialog.h"
 #include "loghighlighter.h"
+#include "imageorganizer.h"
 
 #include <windowsx.h>
 
@@ -322,17 +323,6 @@ void TitleBar::setItems(const QStringList& names)
     modelCombo_->addItems(names);
 }
 
-// 显示测试配置项（data 保存配置下标）。
-void TitleBar::setConfigItems(const QStringList& names)
-{
-    const QSignalBlocker blocker(modelCombo_);
-    modelCombo_->clear();
-    for (int i = 0; i < names.size(); ++i)
-    {
-        modelCombo_->addItem(names[i], i);
-    }
-}
-
 // 当前下标。
 int TitleBar::currentIndex() const
 {
@@ -344,6 +334,16 @@ void TitleBar::setCurrentIndexSilently(int index)
 {
     const QSignalBlocker blocker(modelCombo_);
     modelCombo_->setCurrentIndex(index);
+}
+
+// 显示/隐藏与模板匹配绑定的控件。
+void TitleBar::setModelMatchingVisible(bool visible)
+{
+    testTab_->setVisible(visible);
+    createTab_->setVisible(visible);
+    logButton_->setVisible(visible);
+    modelLabel_->setVisible(visible);
+    modelCombo_->setVisible(visible);
 }
 
 // 最大化/还原切换。
@@ -501,6 +501,7 @@ halconmatching::halconmatching(QWidget* parent)
     : QMainWindow(parent)
     , theme_(darkTheme())
     , titleBar_(nullptr)
+    , featureStack_(nullptr)
     , pageStack_(nullptr)
     , statusLabel_(nullptr)
     , pixelLabel_(nullptr)
@@ -516,8 +517,6 @@ halconmatching::halconmatching(QWidget* parent)
     , logView_(nullptr)
     , logDialog_(nullptr)
     , logHeader_(nullptr)
-    , comboShowsConfigs_(true)
-    , activeConfigIndex_(-1)
     , currentModel_(0)
     , loadingSettings_(false)
     , saveTimer_(nullptr)
@@ -534,6 +533,14 @@ halconmatching::halconmatching(QWidget* parent)
     , busy_(false)
     , batchRunning_(false)
     , batchStop_(false)
+    , organizerSrcEdit_(nullptr)
+    , organizerDstEdit_(nullptr)
+    , organizerModeCombo_(nullptr)
+    , organizerGroupCombo_(nullptr)
+    , organizerProductCheck_(nullptr)
+    , organizerRenameInnerCheck_(nullptr)
+    , organizerTable_(nullptr)
+    , organizerStatusLabel_(nullptr)
 {
     setWindowTitle("halconmatching");
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
@@ -554,8 +561,20 @@ halconmatching::halconmatching(QWidget* parent)
     pageStack_->addWidget(testPage_);
     pageStack_->addWidget(createPage_);
 
+    // 功能区：右侧功能栏切换不同功能的界面（模板匹配 = 现有页面）
+    featureStack_ = new QStackedWidget(central);
+    featureStack_->setObjectName("featureStack");
+    featureStack_->addWidget(pageStack_);
+    featureStack_->addWidget(createOrganizerPage());
+
+    auto* contentRow = new QHBoxLayout;
+    contentRow->setContentsMargins(0, 0, 0, 0);
+    contentRow->setSpacing(0);
+    contentRow->addWidget(createFeatureBar());
+    contentRow->addWidget(featureStack_, 1);
+
     rootLayout->addWidget(titleBar_);
-    rootLayout->addWidget(pageStack_, 1);
+    rootLayout->addLayout(contentRow, 1);
     setCentralWidget(central);
 
     auto* bar = new QStatusBar(this);
@@ -572,9 +591,6 @@ halconmatching::halconmatching(QWidget* parent)
     connect(titleBar_, &TitleBar::pageRequested, this, [this](int index) {
         pageStack_->setCurrentIndex(index);
         titleBar_->setCurrentPage(index);
-        // 测试页显示配置，创建模板页显示模板
-        comboShowsConfigs_ = index == 0;
-        refreshTitleBarItems();
     });
 
     // 共享运行日志窗口（非模态，可随时关闭）
@@ -638,14 +654,17 @@ halconmatching::halconmatching(QWidget* parent)
     connect(clearLogButton, &QToolButton::clicked, this, [this]() { logView_->clear(); });
     connect(titleBar_, &TitleBar::settingsRequested, this, [this]() {
         const QStringList modelNames = templateNames_;
-        // 各模板当前的模板文件路径（用于模板配置页显示）
+        // 各模板当前的模板文件路径与匹配文件名（用于模板配置页显示）
         QStringList modelShmPaths;
+        QStringList modelMatchFileNames;
         const auto currentSections = readToml(settingsPath());
         for (int i = 0; i < modelProfiles().size(); ++i)
         {
-            modelShmPaths << currentSections.value(QString("model%1.test").arg(i)).value("模板文件 (.shm):");
+            const auto testSection = currentSections.value(QString("model%1.test").arg(i));
+            modelShmPaths << testSection.value("模板文件 (.shm):");
+            modelMatchFileNames << testSection.value("批量关键词:");
         }
-        SettingsDialog dialog(themes_, theme_.id, &templateConfigs_, modelNames, modelShmPaths, this);
+        SettingsDialog dialog(themes_, theme_.id, modelNames, modelShmPaths, modelMatchFileNames, this);
         applyTitleBarTheme(&dialog, theme_.dark);
         connect(&dialog, &SettingsDialog::themeSelected, this, [this](const QString& id) {
             applyTheme(themeById(id));
@@ -653,11 +672,7 @@ halconmatching::halconmatching(QWidget* parent)
             sections["app"]["theme"] = id;
             writeToml(settingsPath(), sections);
         });
-        connect(&dialog, &SettingsDialog::templateConfigsChanged, this, [this]() {
-            saveTemplateConfigs();
-            refreshTitleBarItems();
-        });
-        connect(&dialog, &SettingsDialog::modelConfigChanged, this, [this](int index, const QString& name, const QString& shmPath) {
+        connect(&dialog, &SettingsDialog::modelConfigChanged, this, [this](int index, const QString& name, const QString& shmPath, const QString& matchFileName) {
             auto sections = readToml(settingsPath());
             if (!name.isEmpty())
             {
@@ -669,12 +684,14 @@ halconmatching::halconmatching(QWidget* parent)
                 sections[QString("model%1.test").arg(index)]["模板文件 (.shm):"] = shmPath;
                 sections[QString("model%1.create").arg(index)]["模板保存路径:"] = shmPath;
             }
+            sections[QString("model%1.test").arg(index)]["批量关键词:"] = matchFileName;
             writeToml(settingsPath(), sections);
             if (index == currentModel_)
             {
                 loadModelSettings(index);
             }
             refreshTitleBarItems();
+            refreshImageList(paramText("测试图片目录:"));
         });
         dialog.exec();
     });
@@ -697,72 +714,14 @@ halconmatching::~halconmatching()
 {
     if (saveTimer_) saveTimer_->stop();
     saveModelSettings(currentModel_);
+    ImageOrganizer::cleanupStaging();
 }
 
 // 当前型号配置。
 const ModelProfile& halconmatching::currentProfile() const
 {
-    int index = currentModel_;
-    const int entry = activeEntryForImage(currentTestImagePath_);
-    if (entry >= 0 && activeConfigIndex_ >= 0 && activeConfigIndex_ < templateConfigs_.size())
-    {
-        index = templateConfigs_[activeConfigIndex_].entries[entry].modelIndex;
-    }
-    index = qBound(0, index, modelProfiles().size() - 1);
+    const int index = qBound(0, currentModel_, modelProfiles().size() - 1);
     return modelProfiles()[index];
-}
-
-// 当前图片对应的模板项索引。
-int halconmatching::activeEntryForImage(const QString& imagePath) const
-{
-    if (activeConfigIndex_ < 0 || activeConfigIndex_ >= templateConfigs_.size())
-    {
-        return -1;
-    }
-    const TemplateConfig& config = templateConfigs_[activeConfigIndex_];
-    if (config.entries.isEmpty())
-    {
-        return -1;
-    }
-    if (imagePath.isEmpty())
-    {
-        return 0;
-    }
-
-    const QString fileName = QFileInfo(imagePath).fileName();
-    // 先按测试文件名精确匹配
-    for (int i = 0; i < config.entries.size(); ++i)
-    {
-        const QString& keyword = config.entries[i].keyword;
-        if (!keyword.isEmpty() && keyword != "全部" && fileName == keyword)
-        {
-            return i;
-        }
-    }
-    // 再按目录匹配
-    const QString normalized = QDir::fromNativeSeparators(imagePath);
-    for (int i = 0; i < config.entries.size(); ++i)
-    {
-        const QString dir = QDir::fromNativeSeparators(config.entries[i].testDir);
-        if (!dir.isEmpty() && normalized.startsWith(dir, Qt::CaseInsensitive))
-        {
-            return i;
-        }
-    }
-    return 0;
-}
-
-// 把模板项路径填入测试页输入框。
-void halconmatching::applyEntryToUi(const TemplateEntry& entry)
-{
-    auto setText = [this](const QString& label, const QString& value) {
-        auto it = testParams_.constFind(label);
-        if (it == testParams_.constEnd() || value.isEmpty()) return;
-        if (auto* edit = qobject_cast<QLineEdit*>(it.value())) edit->setText(value);
-        else if (auto* combo = qobject_cast<QComboBox*>(it.value())) combo->setCurrentText(value);
-    };
-    setText("模板文件 (.shm):", entry.shmPath);
-    setText("测试图片目录:", entry.testDir);
 }
 
 // 日志窗口标题栏拖动。
@@ -983,6 +942,10 @@ void halconmatching::applyTheme(const ThemePalette& theme)
     css += "QToolButton#logCloseButton:hover { background: #e81123; color: white; }";
     css += "QWidget#canvasHeader { background: " + t.surface.name() + "; border: 1px solid " + t.borderSubtle.name() + "; border-radius: 4px; }";
     css += "QLabel#stepTitle { color: " + t.textSecondary.name() + "; font-weight: bold; }";
+    css += "QWidget#featureBar { background: " + t.windowBackground.name() + "; }";
+    css += "QToolButton#featureButton { background: transparent; border: none; border-right: 3px solid transparent; color: " + t.textSecondary.name() + "; padding: 1px; font-size: 7pt; }";
+    css += "QToolButton#featureButton:hover { background: " + t.surfaceAlt.name() + "; color: " + t.textPrimary.name() + "; }";
+    css += "QToolButton#featureButton:checked { background: " + t.surfaceAlt.name() + "; border-right: 3px solid " + t.accent.name() + "; color: " + t.textPrimary.name() + "; }";
     setStyleSheet(css);
     applyTitleBarTheme(this, t.dark);
     // 画布背景跟随主题：深色主题深底，浅色主题浅灰
@@ -990,6 +953,53 @@ void halconmatching::applyTheme(const ThemePalette& theme)
     if (testCanvas_) testCanvas_->setBackgroundColor(canvasBackground);
     if (createCanvas_) createCanvas_->setBackgroundColor(canvasBackground);
     refreshResultColors();
+}
+
+// 创建右侧功能栏（竖排按钮，类似 VS Code 活动栏）。
+QWidget* halconmatching::createFeatureBar()
+{
+    auto* bar = new QWidget;
+    bar->setObjectName("featureBar");
+    bar->setFixedWidth(36);
+    auto* layout = new QVBoxLayout(bar);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    // 功能列表：名称 + 对应界面下标（0 = 模板匹配，1 = 占位页）；加新功能在这里加一行即可
+    const QVector<QPair<QString, int>> features = {
+        { "模板匹配", 0 },
+        { "图像整理", 1 },
+    };
+    featureButtons_.clear();
+    for (int i = 0; i < features.size(); ++i)
+    {
+        auto* button = new QToolButton(bar);
+        button->setObjectName("featureButton");
+        // 竖排文字：每个字一行
+        QString verticalText;
+        for (const QChar ch : features[i].first) verticalText += QString(ch) + "\n";
+        verticalText.chop(1);
+        button->setText(verticalText);
+        button->setCheckable(true);
+        button->setChecked(i == 0);
+        button->setCursor(Qt::PointingHandCursor);
+        button->setFixedSize(36, 68);
+        button->setToolTip(features[i].first);
+        const int pageIndex = features[i].second;
+        connect(button, &QToolButton::clicked, this, [this, i, pageIndex]() {
+            for (int j = 0; j < featureButtons_.size(); ++j)
+            {
+                featureButtons_[j]->setChecked(j == i);
+            }
+            featureStack_->setCurrentIndex(pageIndex);
+            // 页面标签、日志、模板选择只在模板匹配页显示
+            titleBar_->setModelMatchingVisible(pageIndex == 0);
+        });
+        featureButtons_ << button;
+        layout->addWidget(button);
+    }
+    layout->addStretch(1);
+    return bar;
 }
 
 // 创建可折叠参数卡片。
@@ -1450,6 +1460,225 @@ QWidget* halconmatching::createCreatePage()
     return page;
 }
 
+// 创建“图像整理”页（改名、解压、拷贝）。
+QWidget* halconmatching::createOrganizerPage()
+{
+    auto* page = new QWidget;
+    auto* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    // 路径与选项区
+    auto* pathPanel = new QWidget;
+    pathPanel->setObjectName("pathPanel");
+    auto* pathLayout = new QVBoxLayout(pathPanel);
+    pathLayout->setContentsMargins(10, 8, 10, 8);
+    pathLayout->setSpacing(6);
+
+    auto* pathGrid = new QGridLayout;
+    pathGrid->setHorizontalSpacing(8);
+    pathGrid->setVerticalSpacing(6);
+    pathGrid->addWidget(new QLabel("源目录:"), 0, 0);
+    organizerSrcEdit_ = new QLineEdit;
+    organizerSrcEdit_->setPlaceholderText("装着各机台过漏检数据的根目录（也可直接放 zip 包）");
+    pathGrid->addWidget(organizerSrcEdit_, 0, 1);
+    auto* srcButton = createSmallButton("选择目录...");
+    pathGrid->addWidget(srcButton, 0, 2);
+    pathGrid->addWidget(new QLabel("存放路径:"), 1, 0);
+    organizerDstEdit_ = new QLineEdit;
+    organizerDstEdit_->setPlaceholderText("整理后的输出目录");
+    pathGrid->addWidget(organizerDstEdit_, 1, 1);
+    auto* dstButton = createSmallButton("选择目录...");
+    pathGrid->addWidget(dstButton, 1, 2);
+    pathLayout->addLayout(pathGrid);
+
+    auto* optionRow = new QHBoxLayout;
+    optionRow->setSpacing(10);
+    optionRow->addWidget(new QLabel("方式:"));
+    organizerModeCombo_ = new QComboBox;
+    organizerModeCombo_->addItems({ "复制（保留源文件）", "移动（整理后删源文件）" });
+    optionRow->addWidget(organizerModeCombo_);
+    optionRow->addWidget(new QLabel("归类:"));
+    organizerGroupCombo_ = new QComboBox;
+    organizerGroupCombo_->addItems({ "仅按类型", "类型/日期班次", "类型/机台" });
+    optionRow->addWidget(organizerGroupCombo_);
+    organizerProductCheck_ = new QCheckBox("分类文件夹带项目名");
+    optionRow->addWidget(organizerProductCheck_);
+    organizerRenameInnerCheck_ = new QCheckBox("也改 photo 内原图名");
+    optionRow->addWidget(organizerRenameInnerCheck_);
+    optionRow->addStretch(1);
+    auto* scanButton = createSmallButton("① 扫描预览");
+    scanButton->setObjectName("primaryButton");
+    auto* runButton = createSmallButton("② 开始整理");
+    optionRow->addWidget(scanButton);
+    optionRow->addWidget(runButton);
+    pathLayout->addLayout(optionRow);
+    layout->addWidget(pathPanel);
+
+    organizerStatusLabel_ = new QLabel("先选源目录和存放路径，再点「扫描预览」。");
+    organizerStatusLabel_->setObjectName("fieldLabel");
+    organizerStatusLabel_->setContentsMargins(10, 6, 10, 6);
+    layout->addWidget(organizerStatusLabel_);
+
+    organizerTable_ = new QTableWidget(0, 6);
+    organizerTable_->setHorizontalHeaderLabels({ "类型", "机台", "归入分类", "来源路径", "新名称", "状态" });
+    organizerTable_->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    organizerTable_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+    organizerTable_->horizontalHeader()->resizeSection(0, 110);
+    organizerTable_->horizontalHeader()->resizeSection(1, 60);
+    organizerTable_->horizontalHeader()->resizeSection(2, 160);
+    organizerTable_->horizontalHeader()->resizeSection(4, 300);
+    organizerTable_->horizontalHeader()->resizeSection(5, 200);
+    organizerTable_->verticalHeader()->setVisible(false);
+    organizerTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    organizerTable_->setAlternatingRowColors(true);
+    organizerTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    layout->addWidget(organizerTable_, 1);
+
+    connect(srcButton, &QPushButton::clicked, this, [this]() {
+        const QString dir = QFileDialog::getExistingDirectory(this, "选择源目录", organizerSrcEdit_->text());
+        if (dir.isEmpty()) return;
+        organizerSrcEdit_->setText(QDir::toNativeSeparators(dir));
+        saveOrganizerConfig();
+    });
+    connect(dstButton, &QPushButton::clicked, this, [this]() {
+        const QString dir = QFileDialog::getExistingDirectory(this, "选择存放路径", organizerDstEdit_->text());
+        if (dir.isEmpty()) return;
+        organizerDstEdit_->setText(QDir::toNativeSeparators(dir));
+        saveOrganizerConfig();
+    });
+    connect(scanButton, &QPushButton::clicked, this, [this]() { scanOrganizer(); });
+    connect(runButton, &QPushButton::clicked, this, [this]() { runOrganizer(); });
+
+    return page;
+}
+
+// 读取整理选项。
+OrganizeOptions halconmatching::organizerOptions() const
+{
+    OrganizeOptions options;
+    const QStringList groupModes = { "type", "type_date", "type_machine" };
+    options.groupMode = groupModes.value(organizerGroupCombo_->currentIndex(), "type");
+    options.withProduct = organizerProductCheck_->isChecked();
+    options.renameInner = organizerRenameInnerCheck_->isChecked();
+    return options;
+}
+
+// 扫描整理计划并填入预览表。
+bool halconmatching::scanOrganizer()
+{
+    const QString src = QDir::fromNativeSeparators(organizerSrcEdit_->text().trimmed());
+    const QString dst = QDir::fromNativeSeparators(organizerDstEdit_->text().trimmed());
+    if (src.isEmpty() || !QFileInfo::exists(src))
+    {
+        QMessageBox::warning(this, "提示", "源目录不存在，请重新选择。");
+        return false;
+    }
+    if (dst.isEmpty())
+    {
+        QMessageBox::warning(this, "提示", "请先选择存放路径。");
+        return false;
+    }
+    const QString srcAbs = QDir(src).absolutePath();
+    const QString dstAbs = QDir(dst).absolutePath();
+    if (dstAbs == srcAbs || dstAbs.startsWith(srcAbs + "/", Qt::CaseInsensitive)
+        || srcAbs.startsWith(dstAbs + "/", Qt::CaseInsensitive))
+    {
+        QMessageBox::warning(this, "提示", "存放路径不能放在源目录里面，也不能是源目录的上级。");
+        return false;
+    }
+
+    organizerStatusLabel_->setText("正在扫描...");
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    QApplication::processEvents();
+    QStringList warnings;
+    organizerItems_ = ImageOrganizer::buildPlan(src, dst, organizerOptions(), warnings);
+    QApplication::restoreOverrideCursor();
+
+    organizerTable_->setUpdatesEnabled(false);
+    organizerTable_->setRowCount(organizerItems_.size());
+    for (int row = 0; row < organizerItems_.size(); ++row)
+    {
+        const OrganizeItem& item = organizerItems_[row];
+        organizerTable_->setItem(row, 0, new QTableWidgetItem(item.kind));
+        organizerTable_->setItem(row, 1, new QTableWidgetItem(item.machine + "#"));
+        organizerTable_->setItem(row, 2, new QTableWidgetItem(item.category));
+        auto* srcItem = new QTableWidgetItem(QDir::toNativeSeparators(item.srcRel));
+        srcItem->setToolTip(QDir::toNativeSeparators(item.src));
+        organizerTable_->setItem(row, 3, srcItem);
+        auto* dstItem = new QTableWidgetItem(QFileInfo(item.dst).fileName());
+        dstItem->setToolTip(QDir::toNativeSeparators(item.dst));
+        organizerTable_->setItem(row, 4, dstItem);
+        organizerTable_->setItem(row, 5, new QTableWidgetItem(item.status));
+    }
+    organizerTable_->setUpdatesEnabled(true);
+
+    if (!warnings.isEmpty())
+    {
+        QMessageBox::warning(this, "提示", warnings.join("\n"));
+    }
+    if (organizerItems_.isEmpty())
+    {
+        organizerStatusLabel_->setText("没有可整理的内容。");
+        return false;
+    }
+    organizerStatusLabel_->setText(ImageOrganizer::summarize(organizerItems_).replace("\n", "；"));
+    saveOrganizerConfig();
+    return true;
+}
+
+// 执行整理计划。
+void halconmatching::runOrganizer()
+{
+    if (organizerItems_.isEmpty())
+    {
+        if (!scanOrganizer())
+        {
+            return;
+        }
+    }
+    const bool moveMode = organizerModeCombo_->currentIndex() == 1;
+    const QString dst = QDir::fromNativeSeparators(organizerDstEdit_->text().trimmed());
+    const QString modeText = moveMode ? "移动（源文件将被删除）" : "复制（源文件保留）";
+    const QString confirmText = ImageOrganizer::summarize(organizerItems_)
+        + QString("\n\n方式: %1\n存放路径: %2\n\n确认开始？")
+              .arg(modeText, QDir::toNativeSeparators(dst));
+    if (QMessageBox::question(this, "确认整理", confirmText) != QMessageBox::Yes)
+    {
+        return;
+    }
+
+    const QString mode = moveMode ? "move" : "copy";
+    const OrganizeResult result = ImageOrganizer::executePlan(
+        organizerItems_, dst, mode,
+        [this](int idx, int total, const OrganizeItem& item, const QString& outcome) {
+            organizerStatusLabel_->setText(QString("整理中 %1/%2: %3 %4")
+                .arg(idx).arg(total).arg(QFileInfo(item.dst).fileName(), outcome));
+            QApplication::processEvents();
+        });
+    organizerStatusLabel_->setText(QString("完成: 成功 %1 项，跳过 %2 项，失败 %3 项。日志: %4")
+        .arg(result.done).arg(result.skipped).arg(result.failed)
+        .arg(QDir::toNativeSeparators(result.logPath)));
+    organizerItems_.clear();
+    organizerTable_->setRowCount(0);
+    ImageOrganizer::cleanupStaging();
+    saveOrganizerConfig();
+}
+
+// 保存整理页配置。
+void halconmatching::saveOrganizerConfig()
+{
+    auto sections = readToml(settingsPath());
+    auto& organizer = sections["organizer"];
+    organizer["src"] = organizerSrcEdit_->text();
+    organizer["dst"] = organizerDstEdit_->text();
+    organizer["mode"] = QString::number(organizerModeCombo_->currentIndex());
+    organizer["group"] = QString::number(organizerGroupCombo_->currentIndex());
+    organizer["with_product"] = organizerProductCheck_->isChecked() ? "1" : "0";
+    organizer["rename_inner"] = organizerRenameInnerCheck_->isChecked() ? "1" : "0";
+    writeToml(settingsPath(), sections);
+}
+
 // ------------------- 图片列表 -------------------
 
 // 递归扫描目录并刷新关键词与测试图片列表。
@@ -1458,24 +1687,19 @@ void halconmatching::refreshImageList(const QString& directory)
     if (!testImageTable_) return;
 
     allTestImagePaths_.clear();
+    // 空路径不能交给 QDirIterator：它会从盘符根目录开始递归遍历整个磁盘
+    if (directory.trimmed().isEmpty())
+    {
+        fillImageTable();
+        return;
+    }
 
-    // 模板配置模式下合并所有模板项的测试目录
+    // 按当前模板的匹配文件名过滤
     QStringList directories;
     QStringList keywords;
-    if (activeConfigIndex_ >= 0 && activeConfigIndex_ < templateConfigs_.size())
-    {
-        for (const TemplateEntry& entry : templateConfigs_[activeConfigIndex_].entries)
-        {
-            if (entry.testDir.isEmpty()) continue;
-            directories << entry.testDir;
-            keywords << entry.keyword;
-        }
-    }
-    if (directories.isEmpty())
-    {
-        directories << directory;
-        keywords << "全部";
-    }
+    directories << directory;
+    const QString matchFileName = modelMatchKeyword(currentModel_);
+    keywords << (matchFileName.isEmpty() ? QString("全部") : matchFileName);
 
     const QStringList filters = { "*.jpg", "*.jpeg", "*.png", "*.bmp", "*.tif", "*.tiff" };
     for (int di = 0; di < directories.size(); ++di)
@@ -1554,6 +1778,13 @@ QString halconmatching::modelShmPath(int modelIndex) const
 {
     const auto sections = readToml(settingsPath());
     return sections.value(QString("model%1.test").arg(modelIndex)).value("模板文件 (.shm):");
+}
+
+// 读取某个模板的匹配文件名（批量关键词）。
+QString halconmatching::modelMatchKeyword(int modelIndex) const
+{
+    const auto sections = readToml(settingsPath());
+    return sections.value(QString("model%1.test").arg(modelIndex)).value("批量关键词:");
 }
 
 // 打开指定测试图片并执行第 1 步。
@@ -1825,19 +2056,10 @@ void halconmatching::initSettings()
 
     connect(titleBar_, &TitleBar::modelChanged, this, [this](int index) {
         if (loadingSettings_) return;
-        if (comboShowsConfigs_)
-        {
-            if (index < 0 || index >= templateConfigs_.size()) return;
-            saveModelSettings(currentModel_);
-            applyConfig(index);
-        }
-        else
-        {
-            if (index == currentModel_) return;
-            saveModelSettings(currentModel_);
-            currentModel_ = index;
-            loadModelSettings(index);
-        }
+        if (index == currentModel_) return;
+        saveModelSettings(currentModel_);
+        currentModel_ = index;
+        loadModelSettings(index);
         resetTestSession(false, QString());
         resetCreateSession(QString());
         refreshImageList(paramText("测试图片目录:"));
@@ -1850,14 +2072,7 @@ void halconmatching::initSettings()
         const QString name = sections.value(QString("model%1").arg(i)).value("name");
         templateNames_ << (name.isEmpty() ? defaultModelName(i) : name);
     }
-    loadTemplateConfigs(sections);
-    comboShowsConfigs_ = true;
     refreshTitleBarItems();
-    if (!templateConfigs_.isEmpty())
-    {
-        applyConfig(0);
-        refreshTitleBarItems();
-    }
 
     // 主题以配置为准（迁移或导入后可能变化）
     const ThemePalette savedTheme = themeById(sections.value("app").value("theme", theme_.id));
@@ -1869,6 +2084,15 @@ void halconmatching::initSettings()
     loadModelSettings(currentModel_);
     resetTestSession(false, QString());
     resetCreateSession(QString());
+    // 图像整理页配置
+    const auto organizerSection = sections.value("organizer");
+    organizerSrcEdit_->setText(organizerSection.value("src"));
+    organizerDstEdit_->setText(organizerSection.value("dst"));
+    organizerModeCombo_->setCurrentIndex(qBound(0, organizerSection.value("mode").toInt(), 1));
+    organizerGroupCombo_->setCurrentIndex(qBound(0, organizerSection.value("group").toInt(), 2));
+    organizerProductCheck_->setChecked(organizerSection.value("with_product") == "1");
+    organizerRenameInnerCheck_->setChecked(organizerSection.value("rename_inner") == "1");
+
     // 延迟扫描目录：先显示窗口，再在事件循环里填充列表
     QTimer::singleShot(0, this, [this]() { refreshImageList(paramText("测试图片目录:")); });
 }
@@ -1966,97 +2190,13 @@ void halconmatching::loadParams(const QMap<QString, QString>& section, const QMa
     }
 }
 
-// 应用测试配置：加载其第一个模板项的参数与路径。
-void halconmatching::applyConfig(int index)
-{
-    if (index < 0 || index >= templateConfigs_.size()) return;
-    activeConfigIndex_ = index;
-    const TemplateConfig& config = templateConfigs_[index];
-    if (config.entries.isEmpty()) return;
-    const TemplateEntry& first = config.entries.first();
-    currentModel_ = qBound(0, first.modelIndex, modelProfiles().size() - 1);
-    loadModelSettings(currentModel_);
-    loadingSettings_ = true;
-    applyEntryToUi(first);
-    loadingSettings_ = false;
-}
-
-// 重新填充标题栏下拉项：测试页显示配置，创建页显示模板。
+// 重新填充标题栏下拉项（模板列表）。
 void halconmatching::refreshTitleBarItems()
 {
     if (!titleBar_) return;
-    if (comboShowsConfigs_)
-    {
-        QStringList configNames;
-        for (const TemplateConfig& config : templateConfigs_) configNames << config.name;
-        titleBar_->setSelectorLabel("配置");
-        titleBar_->setConfigItems(configNames);
-        titleBar_->setCurrentIndexSilently(activeConfigIndex_ >= 0 && activeConfigIndex_ < configNames.size() ? activeConfigIndex_ : (configNames.isEmpty() ? -1 : 0));
-    }
-    else
-    {
-        titleBar_->setSelectorLabel("模板");
-        titleBar_->setItems(templateNames_);
-        titleBar_->setCurrentIndexSilently(currentModel_);
-    }
-}
-
-// 保存模板配置。
-void halconmatching::saveTemplateConfigs()
-{
-    auto sections = readToml(settingsPath());
-    // 删除旧的配置段
-    for (auto it = sections.begin(); it != sections.end();)
-    {
-        if (it.key().startsWith("config"))
-        {
-            it = sections.erase(it);
-        }
-        else
-        {
-            ++it;
-        }
-    }
-    for (int i = 0; i < templateConfigs_.size(); ++i)
-    {
-        sections[QString("config%1").arg(i)]["name"] = templateConfigs_[i].name;
-        for (int j = 0; j < templateConfigs_[i].entries.size(); ++j)
-        {
-            const TemplateEntry& entry = templateConfigs_[i].entries[j];
-            auto& section = sections[QString("config%1.entry%2").arg(i).arg(j)];
-            section["model"] = QString::number(entry.modelIndex);
-            section["shm"] = entry.shmPath;
-            section["dir"] = entry.testDir;
-            section["keyword"] = entry.keyword;
-        }
-    }
-    writeToml(settingsPath(), sections);
-}
-
-// 加载模板配置。
-void halconmatching::loadTemplateConfigs(const QMap<QString, QMap<QString, QString>>& sections)
-{
-    templateConfigs_.clear();
-    for (int i = 0;; ++i)
-    {
-        const QString key = QString("config%1").arg(i);
-        if (!sections.contains(key)) break;
-        TemplateConfig config;
-        config.name = sections.value(key).value("name", QString("配置 %1").arg(i + 1));
-        for (int j = 0;; ++j)
-        {
-            const QString entryKey = QString("%1.entry%2").arg(key).arg(j);
-            if (!sections.contains(entryKey)) break;
-            const auto values = sections.value(entryKey);
-            TemplateEntry entry;
-            entry.modelIndex = qBound(0, values.value("model").toInt(), modelProfiles().size() - 1);
-            entry.shmPath = values.value("shm");
-            entry.testDir = values.value("dir");
-            entry.keyword = values.value("keyword", "全部");
-            config.entries << entry;
-        }
-        templateConfigs_ << config;
-    }
+    titleBar_->setSelectorLabel("模板");
+    titleBar_->setItems(templateNames_);
+    titleBar_->setCurrentIndexSilently(currentModel_);
 }
 
 // 型号默认名称。
@@ -2187,22 +2327,9 @@ TestParams halconmatching::readTestParams() const
     {
         p.imagePath = currentTestImagePath_;
     }
-    // 模板配置模式下使用该图片所属模板项的 shm，否则用模板配置里的 shm
-    int profileIndex = currentModel_;
-    QString shmPath;
-    const int entryIndex = activeEntryForImage(p.imagePath);
-    if (entryIndex >= 0 && activeConfigIndex_ >= 0 && activeConfigIndex_ < templateConfigs_.size())
-    {
-        const TemplateEntry& entry = templateConfigs_[activeConfigIndex_].entries[entryIndex];
-        shmPath = entry.shmPath;
-        profileIndex = entry.modelIndex;
-    }
-    if (shmPath.isEmpty())
-    {
-        shmPath = modelShmPath(profileIndex);
-    }
-    p.modelPath = QDir::fromNativeSeparators(shmPath);
-    p.profileId = modelProfiles()[qBound(0, profileIndex, modelProfiles().size() - 1)].id;
+    const int profileIndex = qBound(0, currentModel_, modelProfiles().size() - 1);
+    p.modelPath = QDir::fromNativeSeparators(modelShmPath(profileIndex));
+    p.profileId = modelProfiles()[profileIndex].id;
     p.threshMin = paramValue("灰度阈值下限 (MinGray):", 0);
     p.threshMax = paramValue("灰度阈值上限 (MaxGray):", 100);
     p.openRadius = paramValue("开运算半径 (Opening):", 15);

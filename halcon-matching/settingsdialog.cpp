@@ -3,18 +3,18 @@
 
 // 构造设置窗口。
 SettingsDialog::SettingsDialog(const QVector<ThemePalette>& themes, const QString& currentThemeId,
-                               QVector<TemplateConfig>* templateConfigs, const QStringList& modelNames,
-                               const QStringList& modelShmPaths, QWidget* parent)
+                               const QStringList& modelNames,
+                               const QStringList& modelShmPaths, const QStringList& modelMatchFileNames,
+                               QWidget* parent)
     : QDialog(parent)
     , themes_(themes)
     , currentThemeId_(currentThemeId)
-    , templateConfigs_(templateConfigs)
     , modelNames_(modelNames)
     , modelShmPaths_(modelShmPaths)
+    , modelMatchFileNames_(modelMatchFileNames)
     , categories_(nullptr)
     , pages_(nullptr)
     , themeCombo_(nullptr)
-    , configList_(nullptr)
 {
     setWindowTitle("设置");
     setWindowFlag(Qt::WindowContextHelpButtonHint, false);
@@ -30,13 +30,11 @@ SettingsDialog::SettingsDialog(const QVector<ThemePalette>& themes, const QStrin
     categories_->setFixedWidth(220);
     categories_->addItem("外观");
     categories_->addItem("模板配置");
-    categories_->addItem("测试配置");
     categories_->addItem("关于");
 
     pages_ = new QStackedWidget(this);
     pages_->addWidget(createAppearancePage());
     pages_->addWidget(createModelRenamePage());
-    pages_->addWidget(createTemplateConfigPage());
     pages_->addWidget(createAboutPage());
 
     root->addWidget(categories_);
@@ -134,7 +132,7 @@ QWidget* SettingsDialog::createAppearancePage()
     return page;
 }
 
-// 创建“模板配置”页：5 个模板的名称与模板文件。
+// 创建“模板配置”页：每个模板的模板文件与匹配文件名。
 QWidget* SettingsDialog::createModelRenamePage()
 {
     auto* page = new QWidget;
@@ -148,38 +146,45 @@ QWidget* SettingsDialog::createModelRenamePage()
 
     for (int i = 0; i < modelNames_.size(); ++i)
     {
-        auto* valueLabel = new QLabel;
-        valueLabel->setObjectName("settingTitle");
-        valueLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        const QString shm = i < modelShmPaths_.size() ? QFileInfo(modelShmPaths_[i]).fileName() : QString();
-        valueLabel->setText(shm.isEmpty() ? "未设置" : shm);
-        valueLabel->setToolTip(modelShmPaths_.value(i));
+        // 左侧：中文名 + 模板文件 + 匹配文件名，右侧修改按钮
+        auto* nameLabel = new QLabel(modelNames_.value(i));
+        nameLabel->setObjectName("settingTitle");
+        auto* dirLabel = new QLabel;
+        dirLabel->setObjectName("settingDescription");
+        auto* matchLabel = new QLabel;
+        matchLabel->setObjectName("settingDescription");
+
+        auto updateLabels = [this, i, dirLabel, matchLabel]() {
+            const QString path = modelShmPaths_.value(i);
+            const QString fileName = path.isEmpty() ? QString() : QFileInfo(path).fileName();
+            dirLabel->setText("模板文件: " + (fileName.isEmpty() ? QString("未设置") : fileName));
+            dirLabel->setToolTip(QDir::toNativeSeparators(path));
+            const QString match = modelMatchFileNames_.value(i);
+            matchLabel->setText("匹配文件名: " + (match.isEmpty() ? QString("全部") : match));
+            matchLabel->setToolTip(match);
+        };
+        updateLabels();
 
         auto* editButton = new QPushButton("修改");
         editButton->setObjectName("smallButton");
         editButton->setCursor(Qt::PointingHandCursor);
-
-        // 别名显示在右侧
-        auto* aliasLabel = new QLabel(modelNames_.value(i));
-        aliasLabel->setObjectName("settingDescription");
-
-        connect(editButton, &QPushButton::clicked, this, [this, i, valueLabel, aliasLabel]() {
+        connect(editButton, &QPushButton::clicked, this, [this, i, updateLabels]() {
             editModelConfig(i);
-            const QString shm = i < modelShmPaths_.size() ? QFileInfo(modelShmPaths_[i]).fileName() : QString();
-            valueLabel->setText(shm.isEmpty() ? "未设置" : shm);
-            valueLabel->setToolTip(modelShmPaths_.value(i));
-            aliasLabel->setText(modelNames_.value(i));
+            updateLabels();
         });
 
-        // 左侧模板文件名，右侧修改按钮
+        auto* textLayout = new QVBoxLayout;
+        textLayout->setSpacing(4);
+        textLayout->addWidget(nameLabel);
+        textLayout->addWidget(dirLabel);
+        textLayout->addWidget(matchLabel);
+
         auto* row = new QWidget;
         row->setObjectName("settingsRow");
         auto* rowLayout = new QHBoxLayout(row);
         rowLayout->setContentsMargins(0, 14, 0, 14);
-        rowLayout->addWidget(valueLabel);
-        rowLayout->addStretch(1);
-        rowLayout->addWidget(aliasLabel);
-        rowLayout->addWidget(editButton);
+        rowLayout->addLayout(textLayout, 1);
+        rowLayout->addWidget(editButton, 0, Qt::AlignVCenter);
         layout->addWidget(row);
     }
 
@@ -187,31 +192,47 @@ QWidget* SettingsDialog::createModelRenamePage()
     return page;
 }
 
-// 编辑某个模板的名称与模板文件。
+// 编辑某个模板的中文名、模板文件与匹配文件名。
 void SettingsDialog::editModelConfig(int index)
 {
     if (index < 0 || index >= modelNames_.size()) return;
 
     QDialog dialog(this);
-    dialog.setWindowTitle(QString("模板 %1").arg(index + 1));
+    dialog.setWindowTitle("模板配置");
     dialog.setWindowFlag(Qt::WindowContextHelpButtonHint, false);
     applyTitleBarTheme(&dialog, isDarkTheme());
     dialog.setMinimumWidth(620);
     auto* layout = new QVBoxLayout(&dialog);
 
+    // 中文名
+    auto* nameRow = new QHBoxLayout;
+    nameRow->addWidget(new QLabel("中文名:"));
+    auto* nameEdit = new QLineEdit(modelNames_.value(index));
+    nameRow->addWidget(nameEdit, 1);
+    layout->addLayout(nameRow);
+
+    // 模板文件（.shm）
     auto* shmRow = new QHBoxLayout;
-    shmRow->addWidget(new QLabel("模板文件 (.shm):"));
+    shmRow->addWidget(new QLabel("模板文件:"));
     auto* shmEdit = new QLineEdit(index < modelShmPaths_.size() ? modelShmPaths_[index] : QString());
     shmRow->addWidget(shmEdit, 1);
     auto* browseButton = new QPushButton("浏览...");
     shmRow->addWidget(browseButton);
     layout->addLayout(shmRow);
 
-    auto* nameRow = new QHBoxLayout;
-    nameRow->addWidget(new QLabel("别名/中文名:"));
-    auto* nameEdit = new QLineEdit(modelNames_.value(index));
-    nameRow->addWidget(nameEdit, 1);
-    layout->addLayout(nameRow);
+    // 匹配文件名（四类，已有自定义值时保留）
+    auto* matchRow = new QHBoxLayout;
+    matchRow->addWidget(new QLabel("匹配文件名:"));
+    auto* matchCombo = new QComboBox;
+    matchCombo->addItems({ "全部", "Main.IMAGE_ID_Line1.jpg", "Main.IMAGE_ID_Line2.jpg", "Main.IMAGE_ID_Line3.jpg" });
+    const QString matchValue = modelMatchFileNames_.value(index);
+    if (!matchValue.isEmpty() && matchCombo->findText(matchValue) < 0)
+    {
+        matchCombo->addItem(matchValue);
+    }
+    matchCombo->setCurrentText(matchValue.isEmpty() ? "全部" : matchValue);
+    matchRow->addWidget(matchCombo, 1);
+    layout->addLayout(matchRow);
 
     auto* buttons = new QHBoxLayout;
     buttons->addStretch(1);
@@ -234,205 +255,11 @@ void SettingsDialog::editModelConfig(int index)
 
     const QString name = nameEdit->text().trimmed();
     const QString shm = shmEdit->text().trimmed();
+    const QString matchFileName = matchCombo->currentText().trimmed();
     if (index < modelShmPaths_.size()) modelShmPaths_[index] = shm;
+    if (index < modelMatchFileNames_.size()) modelMatchFileNames_[index] = matchFileName;
     if (!name.isEmpty()) modelNames_[index] = name;
-    emit modelConfigChanged(index, name, shm);
-}
-
-// 创建“测试配置”页。
-QWidget* SettingsDialog::createTemplateConfigPage()
-{
-    auto* page = new QWidget;
-    auto* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(28, 24, 28, 24);
-    layout->setSpacing(10);
-
-    auto* title = new QLabel("测试配置");
-    title->setObjectName("settingsPageTitle");
-    layout->addWidget(title);
-
-    auto* hint = new QLabel("一个配置可以组合多个模板：每项选择模板、测试目录和测试文件名。批量测试时按文件名选择对应模板。");
-    hint->setObjectName("settingDescription");
-    hint->setWordWrap(true);
-    layout->addWidget(hint);
-
-    configList_ = new QListWidget;
-    layout->addWidget(configList_, 1);
-
-    auto* buttons = new QHBoxLayout;
-    auto* addButton = new QPushButton("新建");
-    auto* editButton = new QPushButton("编辑");
-    auto* deleteButton = new QPushButton("删除");
-    for (auto* b : { addButton, editButton, deleteButton })
-    {
-        b->setObjectName("smallButton");
-        b->setCursor(Qt::PointingHandCursor);
-        buttons->addWidget(b);
-    }
-    buttons->addStretch(1);
-    layout->addLayout(buttons);
-
-    connect(addButton, &QPushButton::clicked, this, &SettingsDialog::createConfig);
-    connect(editButton, &QPushButton::clicked, this, [this]() { editConfig(configList_->currentRow()); });
-    connect(deleteButton, &QPushButton::clicked, this, [this]() { deleteConfig(configList_->currentRow()); });
-    connect(configList_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem*) { editConfig(configList_->currentRow()); });
-
-    refreshConfigList();
-    return page;
-}
-
-// 刷新配置列表。
-void SettingsDialog::refreshConfigList()
-{
-    if (!configList_ || !templateConfigs_) return;
-    const int current = configList_->currentRow();
-    configList_->clear();
-    for (const TemplateConfig& config : *templateConfigs_)
-    {
-        auto* item = new QListWidgetItem(config.name, configList_);
-        item->setToolTip(config.name);
-    }
-    if (!templateConfigs_->isEmpty())
-    {
-        configList_->setCurrentRow(qBound(0, current, templateConfigs_->size() - 1));
-    }
-}
-
-// 新建配置。
-void SettingsDialog::createConfig()
-{
-    TemplateConfig config;
-    config.name = QString("配置 %1").arg(templateConfigs_->size() + 1);
-    TemplateEntry entry;
-    entry.modelIndex = 0;
-    config.entries << entry;
-
-    if (editConfigDialog(config))
-    {
-        templateConfigs_->append(config);
-        refreshConfigList();
-        emit templateConfigsChanged();
-    }
-}
-
-// 编辑配置。
-void SettingsDialog::editConfig(int index)
-{
-    if (!templateConfigs_ || index < 0 || index >= templateConfigs_->size()) return;
-    TemplateConfig config = templateConfigs_->at(index);
-    if (editConfigDialog(config))
-    {
-        (*templateConfigs_)[index] = config;
-        refreshConfigList();
-        emit templateConfigsChanged();
-    }
-}
-
-// 删除配置。
-void SettingsDialog::deleteConfig(int index)
-{
-    if (!templateConfigs_ || index < 0 || index >= templateConfigs_->size()) return;
-    if (QMessageBox::question(this, "删除配置", QString("确定删除模板配置「%1」？").arg(templateConfigs_->at(index).name)) != QMessageBox::Yes) return;
-    templateConfigs_->removeAt(index);
-    refreshConfigList();
-    emit templateConfigsChanged();
-}
-
-// 配置编辑对话框。
-bool SettingsDialog::editConfigDialog(TemplateConfig& config)
-{
-    QDialog dialog(this);
-    dialog.setWindowTitle("模板配置");
-    dialog.setWindowFlag(Qt::WindowContextHelpButtonHint, false);
-    applyTitleBarTheme(&dialog, isDarkTheme());
-    dialog.resize(820, 480);
-
-    auto* layout = new QVBoxLayout(&dialog);
-    auto* nameRow = new QHBoxLayout;
-    nameRow->addWidget(new QLabel("配置名称:"));
-    auto* nameEdit = new QLineEdit(config.name);
-    nameRow->addWidget(nameEdit, 1);
-    layout->addLayout(nameRow);
-
-    auto* table = new QTableWidget(0, 3, &dialog);
-    table->setHorizontalHeaderLabels({ "模板", "测试目录", "测试文件名" });
-    table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-    table->verticalHeader()->setVisible(false);
-    layout->addWidget(table, 1);
-
-    auto addRow = [&](const TemplateEntry& entry) {
-        const int row = table->rowCount();
-        table->insertRow(row);
-        auto* modelCombo = new QComboBox;
-        modelCombo->addItems(modelNames_);
-        modelCombo->setCurrentIndex(qBound(0, entry.modelIndex, modelNames_.size() - 1));
-        table->setCellWidget(row, 0, modelCombo);
-        table->setItem(row, 1, new QTableWidgetItem(entry.testDir));
-        table->setItem(row, 2, new QTableWidgetItem(entry.keyword.isEmpty() ? "全部" : entry.keyword));
-    };
-    for (const TemplateEntry& entry : config.entries)
-    {
-        addRow(entry);
-    }
-
-    auto* rowButtons = new QHBoxLayout;
-    auto* addRowButton = new QPushButton("添加模板");
-    auto* removeRowButton = new QPushButton("删除选中");
-    auto* browseDirButton = new QPushButton("选择测试目录...");
-    for (auto* b : { addRowButton, removeRowButton, browseDirButton })
-    {
-        b->setObjectName("smallButton");
-        b->setCursor(Qt::PointingHandCursor);
-        rowButtons->addWidget(b);
-    }
-    rowButtons->addStretch(1);
-    layout->addLayout(rowButtons);
-
-    connect(addRowButton, &QPushButton::clicked, &dialog, [&]() { addRow(TemplateEntry()); });
-    connect(removeRowButton, &QPushButton::clicked, &dialog, [&]() {
-        const int row = table->currentRow();
-        if (row >= 0) table->removeRow(row);
-    });
-    connect(browseDirButton, &QPushButton::clicked, &dialog, [&]() {
-        const int row = table->currentRow();
-        if (row < 0) return;
-        const QString dir = QFileDialog::getExistingDirectory(&dialog, "选择测试目录", table->item(row, 1) ? table->item(row, 1)->text() : QString());
-        if (!dir.isEmpty()) table->setItem(row, 1, new QTableWidgetItem(QDir::toNativeSeparators(dir)));
-    });
-
-    auto* okButtons = new QHBoxLayout;
-    okButtons->addStretch(1);
-    auto* okButton = new QPushButton("确定");
-    auto* cancelButton = new QPushButton("取消");
-    okButton->setObjectName("primaryButton");
-    cancelButton->setObjectName("smallButton");
-    okButtons->addWidget(okButton);
-    okButtons->addWidget(cancelButton);
-    layout->addLayout(okButtons);
-    connect(okButton, &QPushButton::clicked, &dialog, &QDialog::accept);
-    connect(cancelButton, &QPushButton::clicked, &dialog, &QDialog::reject);
-
-    if (dialog.exec() != QDialog::Accepted)
-    {
-        return false;
-    }
-
-    config.name = nameEdit->text().trimmed();
-    if (config.name.isEmpty()) config.name = "未命名配置";
-    config.entries.clear();
-    for (int row = 0; row < table->rowCount(); ++row)
-    {
-        TemplateEntry entry;
-        auto* combo = qobject_cast<QComboBox*>(table->cellWidget(row, 0));
-        entry.modelIndex = combo ? combo->currentIndex() : 0;
-        // 模板文件统一在“模板配置”里按模板设置
-        entry.shmPath = QString();
-        entry.testDir = table->item(row, 1) ? table->item(row, 1)->text().trimmed() : QString();
-        entry.keyword = table->item(row, 2) && !table->item(row, 2)->text().trimmed().isEmpty() ? table->item(row, 2)->text().trimmed() : "全部";
-        config.entries << entry;
-    }
-    return true;
+    emit modelConfigChanged(index, name, shm, matchFileName);
 }
 
 // 创建“关于”页。

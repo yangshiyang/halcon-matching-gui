@@ -35,6 +35,41 @@ HTuple buildTuple(const QVector<double>& values)
     return t;
 }
 
+// 区域筛选特征是否启用（下限和上限都为 0 表示该特征不参与筛选）。
+bool isSelectFeatureEnabled(double minValue, double maxValue)
+{
+    return minValue != 0.0 || maxValue != 0.0;
+}
+
+// 校验并追加单个区域筛选条件。
+void appendSelectCondition(const char* feature, double minValue, double maxValue,
+                           HTuple& features, HTuple& mins, HTuple& maxs, QStringList& desc)
+{
+    if (!isSelectFeatureEnabled(minValue, maxValue)) return;
+    if (minValue < 0.0 || maxValue < 0.0 || maxValue < minValue)
+    {
+        throw std::runtime_error(QString("%1筛选范围无效：下限=%2，上限=%3，必须满足 0 <= 下限 <= 上限。")
+            .arg(QString::fromLatin1(feature)).arg(minValue).arg(maxValue).toStdString());
+    }
+    const QString name = QString::fromLatin1(feature);
+    features = features.TupleConcat(HTuple(feature));
+    mins = mins.TupleConcat(HTuple(minValue));
+    maxs = maxs.TupleConcat(HTuple(maxValue));
+    desc << QString("%1=%2..%3").arg(name).arg(minValue).arg(maxValue);
+}
+
+// 构建区域筛选参数：宽度与面积；未启用的特征不参与 select_shape。
+void buildSelectShapeArgs(double widthMin, double widthMax, double areaMin, double areaMax,
+                          HTuple& features, HTuple& mins, HTuple& maxs, QStringList& desc)
+{
+    features = HTuple();
+    mins = HTuple();
+    maxs = HTuple();
+    desc.clear();
+    appendSelectCondition("width", widthMin, widthMax, features, mins, maxs, desc);
+    appendSelectCondition("area", areaMin, areaMax, features, mins, maxs, desc);
+}
+
 // 解析层数参数 "7,1"，用上层数替换第一项。
 HTuple parseNumLevels(const QString& text, int upperLimit)
 {
@@ -295,6 +330,7 @@ QString TestParams::signature() const
 {
     return QStringList({ "T", imagePath, modelPath, profileId,
         fmt(threshMin), fmt(threshMax), fmt(openRadius), fmt(closeRadius),
+        fmt(selectWidthMin), fmt(selectWidthMax), fmt(selectAreaMin), fmt(selectAreaMax),
         fmt(scaleImageMult), fmt(scaleImageAdd),
         fmt(row1), fmt(col1), fmt(row2), fmt(col2),
         fmt(angleStartDeg), fmt(angleExtentDeg), fmt(scaleMin), fmt(scaleMax),
@@ -307,6 +343,7 @@ QString TestParams::signatureWithoutRoi() const
 {
     return QStringList({ "TB", imagePath, modelPath, profileId,
         fmt(threshMin), fmt(threshMax), fmt(openRadius), fmt(closeRadius),
+        fmt(selectWidthMin), fmt(selectWidthMax), fmt(selectAreaMin), fmt(selectAreaMax),
         fmt(scaleImageMult), fmt(scaleImageAdd),
         fmt(angleStartDeg), fmt(angleExtentDeg), fmt(scaleMin), fmt(scaleMax),
         fmt(minScore), QString::number(numMatches), fmt(maxOverlap),
@@ -318,6 +355,7 @@ QString CreateParams::signature() const
 {
     return QStringList({ "C", trainImagePath, modelPath,
         fmt(threshMin), fmt(threshMax), fmt(openRadius), fmt(closeRadius),
+        fmt(selectWidthMin), fmt(selectWidthMax), fmt(selectAreaMin), fmt(selectAreaMax),
         fmt(row1), fmt(col1), fmt(row2), fmt(col2),
         QString::number(modelNumLevels), fmt(modelAngleStartDeg), fmt(modelAngleExtentDeg),
         fmt(modelScaleMin), fmt(modelScaleMax), modelMetric }).join("|");
@@ -328,6 +366,7 @@ QString CreateParams::signatureWithoutRoi() const
 {
     return QStringList({ "CB", trainImagePath, modelPath,
         fmt(threshMin), fmt(threshMax), fmt(openRadius), fmt(closeRadius),
+        fmt(selectWidthMin), fmt(selectWidthMax), fmt(selectAreaMin), fmt(selectAreaMax),
         QString::number(modelNumLevels), fmt(modelAngleStartDeg), fmt(modelAngleExtentDeg),
         fmt(modelScaleMin), fmt(modelScaleMax), modelMetric }).join("|");
 }
@@ -570,11 +609,22 @@ StepResult HalconPipeline::executeTestStep(TestSession& s, int step, const TestP
         case TSelectShape:
         {
             Connection(s.region, &s.connected);
-            SelectShape(s.connected, &s.selected, buildTuple(profile.selectFeatures), HTuple("and"),
-                        buildTuple(profile.selectMin), buildTuple(profile.selectMax));
+            HTuple features, mins, maxs;
+            QStringList rangeDesc;
+            buildSelectShapeArgs(p.selectWidthMin, p.selectWidthMax, p.selectAreaMin, p.selectAreaMax,
+                                 features, mins, maxs, rangeDesc);
+            if (features.Length() == 0)
+            {
+                s.selected = s.connected;
+                result.preview = regionMaskImage(s.selected, s.width, s.height);
+                result.log = QString("connection 完成；宽度/面积筛选值均为 0，未执行 select_shape，保留全部区域: %1。")
+                    .arg(countObj(s.selected));
+                return result;
+            }
+            SelectShape(s.connected, &s.selected, features, HTuple("and"), mins, maxs);
             result.preview = regionMaskImage(s.selected, s.width, s.height);
             result.log = QString("connection + select_shape([%1]) 完成，筛选后区域数量: %2。")
-                .arg(profile.selectFeatures.join(",")).arg(countObj(s.selected));
+                .arg(rangeDesc.join(", ")).arg(countObj(s.selected));
             return result;
         }
 
@@ -842,15 +892,20 @@ StepResult HalconPipeline::executeCreateStep(CreateSession& s, int step, const C
         case CSelectShape:
         {
             Connection(s.region, &s.connected);
-            SelectShape(s.connected, &s.selected, buildTuple(profile.selectFeatures), HTuple("and"),
-                        buildTuple(profile.selectMin), buildTuple(profile.selectMax));
-            result.preview = regionMaskImage(s.selected, s.width, s.height);
+            HTuple features, mins, maxs;
             QStringList rangeDesc;
-            for (int i = 0; i < profile.selectFeatures.size(); ++i)
+            buildSelectShapeArgs(p.selectWidthMin, p.selectWidthMax, p.selectAreaMin, p.selectAreaMax,
+                                 features, mins, maxs, rangeDesc);
+            if (features.Length() == 0)
             {
-                rangeDesc << QString("%1=%2..%3").arg(profile.selectFeatures[i])
-                    .arg(profile.selectMin.value(i)).arg(profile.selectMax.value(i));
+                s.selected = s.connected;
+                result.preview = regionMaskImage(s.selected, s.width, s.height);
+                result.log = QString("connection 完成；宽度/面积筛选值均为 0，未执行 select_shape，保留全部区域: %1。")
+                    .arg(countObj(s.selected));
+                return result;
             }
+            SelectShape(s.connected, &s.selected, features, HTuple("and"), mins, maxs);
+            result.preview = regionMaskImage(s.selected, s.width, s.height);
             result.log = QString("connection + select_shape([%1]) 完成，筛选后区域数量: %2。")
                 .arg(rangeDesc.join(", ")).arg(countObj(s.selected));
             return result;

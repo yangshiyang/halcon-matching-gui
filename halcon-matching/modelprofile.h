@@ -16,9 +16,10 @@ struct ModelProfile
     QString preprocess;
     double threshMin = 0;
     double threshMax = 0;
-    QStringList selectFeatures;
-    QVector<double> selectMin;
-    QVector<double> selectMax;
+    double selectWidthMin = 0;
+    double selectWidthMax = 0;
+    double selectAreaMin = 0;
+    double selectAreaMax = 0;
     QString closeMode;
     double closeRadius = 0;
     int closeRectWidth = 0;

@@ -158,6 +158,8 @@ private:
     int activeEntryForImage(const QString& imagePath) const;
     // 把模板项的路径填入测试页输入框。
     void applyEntryToUi(const TemplateEntry& entry);
+    // 更新当前配置的测试目录并刷新图片列表。
+    void updateTestDirectory(const QString& directory);
 
     // ---------- 页面 ----------
     QWidget* createTestPage();
@@ -178,7 +180,7 @@ private:
     int findImageRow(const QString& imagePath) const;
     // 更新图片结果表中的一行。
     void updateImageRow(const QString& imagePath, const QString& result, const QString& score,
-                        const QString& elapsed, const QImage& preview = QImage());
+                        const QString& scale, const QString& elapsed, const QImage& preview = QImage());
 
     // ---------- 参数持久化 ----------
     QString settingsPath() const;

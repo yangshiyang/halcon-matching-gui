@@ -30,42 +30,62 @@ bool isSkipFile(const QString& name)
     return kSkipFiles.contains(name.toLower());
 }
 
-// 解析机台数据文件夹名，如 65#铆压顶盖-焊道漏检图-29265-1218夜班。
+// 解析机台数据文件夹名，如 65#铆压顶盖-焊道漏检图-29265-1218夜班、极简-焊道漏检-1218。
 DataInfo parseDataFolder(const QString& name)
 {
     DataInfo info;
-    static const QRegularExpression re(
-        QStringLiteral("^(?<machine>\\d+)#(?<body>.+?)(?:[-_](?<code>\\d{4,6}))?[-_](?<date>\\d{4})(?<shift>白班|夜班)?$"));
-    const QRegularExpressionMatch m = re.match(name.trimmed());
-    if (!m.hasMatch())
+    QString text = name.trimmed();
+
+    // 机台号可能在名称开头（如 65#），也可能完全没有
+    static const QRegularExpression machineRe(QStringLiteral("^(\\d+)#"));
+    const QRegularExpressionMatch machineMatch = machineRe.match(text);
+    if (machineMatch.hasMatch())
+    {
+        info.machine = machineMatch.captured(1);
+        text = text.mid(machineMatch.capturedLength());
+    }
+
+    // 必须带过检/漏检/点检缺陷关键字，否则不是过漏检数据
+    QString kind;
+    int kindPos = -1;
+    for (const QString& suffix : { QString("点检缺陷"), QString("漏检"), QString("过检") })
+    {
+        const int pos = text.indexOf(suffix);
+        if (pos >= 0 && (kindPos < 0 || pos < kindPos))
+        {
+            kindPos = pos;
+            kind = suffix;
+        }
+    }
+    if (kind.isEmpty())
     {
         return info;
     }
 
     info.valid = true;
-    info.machine = m.captured("machine");
-    info.code = m.captured("code");
-    info.date = m.captured("date");
-    info.shift = m.captured("shift");
+    info.kind = kind;
 
-    QStringList parts = m.captured("body").split(QRegularExpression(QStringLiteral("[-_]")), Qt::SkipEmptyParts);
+    // 关键字前面的部分：项目名 + 工位，如 极简-焊道
+    const QString head = text.left(kindPos);
+    const QStringList parts = head.split(QRegularExpression(QStringLiteral("[-_]")), Qt::SkipEmptyParts);
     info.project = parts.value(0);
-    const QString defect = parts.size() > 1 ? parts.mid(1).join("-") : QString("未分类");
-    QString category = defect.endsWith("图") ? defect.left(defect.size() - 1) : defect;
-    QString station = category;
-    QString kind;
-    for (const QString& suffix : { QString("点检缺陷"), QString("漏检"), QString("过检") })
+    QString station = parts.value(parts.size() - 1);
+    if (station.endsWith("图"))
     {
-        if (category.endsWith(suffix) && category.size() > suffix.size())
-        {
-            station = category.left(category.size() - suffix.size());
-            kind = suffix;
-            break;
-        }
+        station.chop(1);
     }
     info.station = station;
-    info.kind = kind;
-    info.category = category.isEmpty() ? QString("未分类") : category;
+    info.category = station.isEmpty() ? kind : station + kind;
+
+    // 关键字后面的日期与班次，如 -29265-1218夜班
+    const QString tail = text.mid(kindPos + kind.size());
+    static const QRegularExpression dateRe(QStringLiteral("(\\d{4})(白班|夜班)?$"));
+    const QRegularExpressionMatch dateMatch = dateRe.match(tail);
+    if (dateMatch.hasMatch())
+    {
+        info.date = dateMatch.captured(1);
+        info.shift = dateMatch.captured(2);
+    }
     return info;
 }
 
@@ -90,6 +110,35 @@ QStringList findDataFolders(const QString& root)
     }
     found.sort();
     return found;
+}
+
+// 从目录内名称里找机台号（如 焊道61#1218白班），只找到一个时才算数。
+QString machineFromTree(const QString& folder, QStringList& warnings)
+{
+    QSet<QString> machines;
+    static const QRegularExpression re(QStringLiteral("(\\d+)#"));
+    QDirIterator it(folder, QDir::Dirs | QDir::Files | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+    while (it.hasNext())
+    {
+        const QString entry = it.next();
+        const QRegularExpressionMatch m = re.match(QFileInfo(entry).fileName());
+        if (m.hasMatch())
+        {
+            machines.insert(m.captured(1));
+        }
+    }
+    if (machines.size() == 1)
+    {
+        return *machines.constBegin();
+    }
+    if (machines.size() > 1)
+    {
+        QStringList names = machines.values();
+        names.sort();
+        warnings << QString("同一批数据里有多个机台号（%1），未加机台号后缀: %2")
+                        .arg(names.join("/"), QDir::toNativeSeparators(folder));
+    }
+    return QString();
 }
 
 // 在名称中 SN 码后加 -机台号；已加过的不重复加。
@@ -404,6 +453,12 @@ QVector<OrganizeItem> ImageOrganizer::buildPlan(const QString& srcRoot, const QS
     zips.sort();
     for (const QString& zip : zips)
     {
+        const QString sibling = QFileInfo(zip).absolutePath() + "/" + QFileInfo(zip).completeBaseName();
+        if (QFileInfo(sibling).isDir())
+        {
+            warnings << QString("跳过压缩包（同名文件夹已解压）: %1").arg(QFileInfo(zip).fileName());
+            continue;
+        }
         if (!parseDataFolder(QFileInfo(zip).completeBaseName()).valid)
         {
             warnings << QString("跳过（不是过漏检包）: %1").arg(QFileInfo(zip).fileName());
@@ -454,7 +509,7 @@ QVector<OrganizeItem> ImageOrganizer::buildPlan(const QString& srcRoot, const QS
     for (const FolderRoot& fr : folderRoots)
     {
         const DataInfo info = parseDataFolder(QFileInfo(fr.folder).fileName());
-        const QString machine = info.machine;
+        const QString machine = info.machine.isEmpty() ? machineFromTree(fr.folder, warnings) : info.machine;
         const QString catDir = categoryDir(dstAbs, info, options.groupMode, options.withProduct);
 
         const QMap<QString, QString> units = discoverSnUnits(fr.folder, warnings);

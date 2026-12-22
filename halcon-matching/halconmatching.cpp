@@ -1601,7 +1601,7 @@ bool halconmatching::scanOrganizer()
     {
         const OrganizeItem& item = organizerItems_[row];
         organizerTable_->setItem(row, 0, new QTableWidgetItem(item.kind));
-        organizerTable_->setItem(row, 1, new QTableWidgetItem(item.machine + "#"));
+        organizerTable_->setItem(row, 1, new QTableWidgetItem(item.machine.isEmpty() ? QString() : item.machine + "#"));
         organizerTable_->setItem(row, 2, new QTableWidgetItem(item.category));
         auto* srcItem = new QTableWidgetItem(QDir::toNativeSeparators(item.srcRel));
         srcItem->setToolTip(QDir::toNativeSeparators(item.src));

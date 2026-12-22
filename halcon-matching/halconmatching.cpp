@@ -1536,13 +1536,17 @@ QWidget* halconmatching::createOrganizerPage()
     layout->addWidget(organizerTable_, 1);
 
     connect(srcButton, &QPushButton::clicked, this, [this]() {
-        const QString dir = QFileDialog::getExistingDirectory(this, "选择源目录", organizerSrcEdit_->text());
+        QString start = QDir::fromNativeSeparators(organizerSrcEdit_->text().trimmed());
+        if (!QFileInfo(start).isDir()) start = "D:/Govion";
+        const QString dir = QFileDialog::getExistingDirectory(this, "选择源目录", start);
         if (dir.isEmpty()) return;
         organizerSrcEdit_->setText(QDir::toNativeSeparators(dir));
         saveOrganizerConfig();
     });
     connect(dstButton, &QPushButton::clicked, this, [this]() {
-        const QString dir = QFileDialog::getExistingDirectory(this, "选择存放路径", organizerDstEdit_->text());
+        QString start = QDir::fromNativeSeparators(organizerDstEdit_->text().trimmed());
+        if (!QFileInfo(start).isDir()) start = "D:/temp";
+        const QString dir = QFileDialog::getExistingDirectory(this, "选择存放路径", start);
         if (dir.isEmpty()) return;
         organizerDstEdit_->setText(QDir::toNativeSeparators(dir));
         saveOrganizerConfig();
@@ -2085,8 +2089,8 @@ void halconmatching::initSettings()
     resetCreateSession(QString());
     // 图像整理页配置
     const auto organizerSection = sections.value("organizer");
-    organizerSrcEdit_->setText(organizerSection.value("src"));
-    organizerDstEdit_->setText(organizerSection.value("dst"));
+    organizerSrcEdit_->setText(organizerSection.value("src", "D:/Govion"));
+    organizerDstEdit_->setText(organizerSection.value("dst", "D:/temp"));
     organizerModeCombo_->setCurrentIndex(qBound(0, organizerSection.value("mode").toInt(), 1));
     organizerGroupCombo_->setCurrentIndex(qBound(0, organizerSection.value("group").toInt(), 2));
     organizerProductCheck_->setChecked(organizerSection.value("with_product") == "1");

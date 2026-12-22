@@ -3,15 +3,6 @@
 [app]
 "theme" = "dark"
 
-[config0]
-"name" = "极柱正面Cu"
-
-[config0.entry0]
-"dir" = "F:/瑞德丰盖板六面检/铆压顶盖/图片/29265/调试图/极柱正面/12.16"
-"keyword" = "Main.IMAGE_ID_Line1.jpg"
-"model" = "1"
-"shm" = ""
-
 [model0]
 "name" = "铆压顶盖-极柱正面Lanmo"
 

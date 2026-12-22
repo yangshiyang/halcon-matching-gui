@@ -6,7 +6,7 @@
 
 #include "theme.h"
 #include "pipeline.h"
-#include "templateconfig.h"
+#include "imageorganizer.h"
 
 class CanvasWidget;
 
@@ -24,12 +24,12 @@ public:
     void setSelectorLabel(const QString& text);
     // 显示模板项（创建模板页）。
     void setItems(const QStringList& names);
-    // 显示测试配置项（测试页，data 为配置下标）。
-    void setConfigItems(const QStringList& names);
     // 当前选中的下标。
     int currentIndex() const;
     // 静默设置当前下标（不触发切换处理）。
     void setCurrentIndexSilently(int index);
+    // 显示/隐藏与模板匹配绑定的控件（页面标签、日志、模板选择）。
+    void setModelMatchingVisible(bool visible);
 
 signals:
     // 请求切换到指定页面（0 测试，1 创建模板）。
@@ -134,6 +134,18 @@ private:
     void applyTheme(const ThemePalette& theme);
     // 主题变化后刷新结果表中的颜色。
     void refreshResultColors();
+    // 创建右侧功能栏（切换不同功能的界面）。
+    QWidget* createFeatureBar();
+    // 创建“图像整理”页（改名、解压、拷贝）。
+    QWidget* createOrganizerPage();
+    // 读取整理选项。
+    OrganizeOptions organizerOptions() const;
+    // 扫描整理计划并填入预览表。
+    bool scanOrganizer();
+    // 执行整理计划。
+    void runOrganizer();
+    // 保存整理页配置。
+    void saveOrganizerConfig();
     // 创建可折叠的参数卡片。
     CollapsibleCard* createCard(const QString& title);
     // 创建两列参数表格。
@@ -150,16 +162,9 @@ private:
     const ModelProfile& currentProfile() const;
     // 重新填充标题栏下拉项（型号 + 模板配置）。
     void refreshTitleBarItems();
-    // 保存模板配置到配置文件。
-    void saveTemplateConfigs();
-    // 从配置文件加载模板配置。
-    void loadTemplateConfigs(const QMap<QString, QMap<QString, QString>>& sections);
-    // 当前图片对应的模板项索引（-1 表示普通型号模式或没有匹配）。
-    int activeEntryForImage(const QString& imagePath) const;
-    // 把模板项的路径填入测试页输入框。
-    void applyEntryToUi(const TemplateEntry& entry);
-    // 更新当前配置的测试目录并刷新图片列表。
+    // 更新当前测试目录并刷新图片列表。
     void updateTestDirectory(const QString& directory);
+
 
     // ---------- 页面 ----------
     QWidget* createTestPage();
@@ -171,8 +176,8 @@ private:
     void fillImageTable();
     // 读取某个模板的模板文件路径。
     QString modelShmPath(int modelIndex) const;
-    // 应用某个测试配置（加载其模板参数与路径）。
-    void applyConfig(int index);
+    // 读取某个模板的匹配文件名（批量关键词）。
+    QString modelMatchKeyword(int modelIndex) const;
     void openTestImage(const QString& path);
     // 从图片路径得到产品名称（photo 目录则取上一级）。
     static QString productNameFromPath(const QString& imagePath);
@@ -225,6 +230,8 @@ private:
     ThemePalette theme_;
     QVector<ThemePalette> themes_;
     TitleBar* titleBar_;
+    QStackedWidget* featureStack_;
+    QVector<QToolButton*> featureButtons_;
     QStackedWidget* pageStack_;
     QLabel* statusLabel_;
     QLabel* pixelLabel_;
@@ -237,7 +244,6 @@ private:
     QTableWidget* testImageTable_;
     QStringList allTestImagePaths_;
     QStringList templateNames_;
-    bool comboShowsConfigs_;
 
     QListWidget* testStepList_;
     QLabel* testProgressLabel_;
@@ -258,8 +264,6 @@ private:
     bool loadingSettings_;
     QTimer* saveTimer_;
 
-    QVector<TemplateConfig> templateConfigs_;
-    int activeConfigIndex_;
     TestSession testSession_;
     bool testRoiSelecting_;
     double testRoiRow1_;
@@ -278,4 +282,15 @@ private:
     bool batchRunning_;
     bool batchStop_;
     QString currentTestImagePath_;
+
+    // 图像整理页
+    QLineEdit* organizerSrcEdit_;
+    QLineEdit* organizerDstEdit_;
+    QComboBox* organizerModeCombo_;
+    QComboBox* organizerGroupCombo_;
+    QCheckBox* organizerProductCheck_;
+    QCheckBox* organizerRenameInnerCheck_;
+    QTableWidget* organizerTable_;
+    QLabel* organizerStatusLabel_;
+    QVector<OrganizeItem> organizerItems_;
 };

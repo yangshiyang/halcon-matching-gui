@@ -52,13 +52,13 @@
     <ClInclude Include="theme.h">
       <Filter>Header Files\theme</Filter>
     </ClInclude>
-    <ClInclude Include="templateconfig.h">
-      <Filter>Header Files\app</Filter>
-    </ClInclude>
     <ClInclude Include="pipeline.h">
       <Filter>Header Files\pipeline</Filter>
     </ClInclude>
     <ClInclude Include="loghighlighter.h">
+      <Filter>Header Files\app</Filter>
+    </ClInclude>
+    <ClInclude Include="imageorganizer.h">
       <Filter>Header Files\app</Filter>
     </ClInclude>
     <ClInclude Include="modelprofile.h">
@@ -91,6 +91,9 @@
     <ClCompile Include="loghighlighter.cpp">
       <Filter>Source Files\app</Filter>
     </ClCompile>
+    <ClCompile Include="imageorganizer.cpp">
+      <Filter>Source Files\app</Filter>
+    </ClCompile>
     <ClCompile Include="theme.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -119,6 +122,9 @@
       <Filter>Resource Files</Filter>
     </ResourceCompile>
     <None Include="halcon-matching.ico">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="halcon_matching_settings.toml">
       <Filter>Resource Files</Filter>
     </None>
   </ItemGroup>

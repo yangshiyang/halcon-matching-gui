@@ -126,19 +126,21 @@
     <ClCompile Include="model4_backal.cpp" />
     <ClCompile Include="model5_backcu.cpp" />
     <ClCompile Include="modelprofile.cpp" />
+    <ClCompile Include="imageorganizer.cpp" />
     <ClCompile Include="loghighlighter.cpp" />
     <ClCompile Include="pipeline.cpp" />
     <ClCompile Include="settingsdialog.cpp" />
     <ClCompile Include="theme.cpp" />
     <ClCompile Include="main.cpp" />
     <None Include="halcon-matching.ico" />
+    <None Include="halcon_matching_settings.toml" />
     <ResourceCompile Include="halcon-matching.rc" />
     <ClInclude Include="pch.h" />
-    <ClInclude Include="templateconfig.h" />
     <ClInclude Include="theme.h" />
     <ClInclude Include="modelprofile.h" />
     <ClInclude Include="loghighlighter.h" />
     <ClInclude Include="pipeline.h" />
+    <ClInclude Include="imageorganizer.h" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">Create</PrecompiledHeader>
@@ -147,6 +149,7 @@
   <!-- 构建后部署运行库：HALCON DLL 与 Qt 依赖，使 exe 可直接双击运行 -->
   <Target Name="DeployRuntime" AfterTargets="Build">
     <Exec Command="if not exist &quot;$(OutDir)&quot; mkdir &quot;$(OutDir)&quot;" />
+    <Exec Command="xcopy /Y /Q &quot;$(ProjectDir)halcon_matching_settings.toml&quot; &quot;$(OutDir)&quot; >nul" IgnoreExitCode="true" />
     <Exec Command="xcopy /D /Y /Q &quot;$(HALCONROOT)\bin\x64-win64\halcon.dll&quot; &quot;$(OutDir)&quot; >nul" IgnoreExitCode="true" />
     <Exec Command="xcopy /D /Y /Q &quot;$(HALCONROOT)\bin\x64-win64\halconcpp.dll&quot; &quot;$(OutDir)&quot; >nul" IgnoreExitCode="true" />
     <Exec Command="&quot;$(QtToolsPath)\windeployqt.exe&quot; --no-translations --no-compiler-runtime --no-opengl-sw --no-system-d3d-compiler &quot;$(TargetPath)&quot;"

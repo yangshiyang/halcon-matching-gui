@@ -34,7 +34,6 @@ struct OrganizeResult
     int done = 0;
     int skipped = 0;
     int failed = 0;
-    QString logPath;
 };
 
 // 过漏检图像整理：扫描、生成计划、执行。

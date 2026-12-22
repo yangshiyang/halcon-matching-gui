@@ -1656,9 +1656,8 @@ void halconmatching::runOrganizer()
                 .arg(idx).arg(total).arg(QFileInfo(item.dst).fileName(), outcome));
             QApplication::processEvents();
         });
-    organizerStatusLabel_->setText(QString("完成: 成功 %1 项，跳过 %2 项，失败 %3 项。日志: %4")
-        .arg(result.done).arg(result.skipped).arg(result.failed)
-        .arg(QDir::toNativeSeparators(result.logPath)));
+    organizerStatusLabel_->setText(QString("完成: 成功 %1 项，跳过 %2 项，失败 %3 项。")
+        .arg(result.done).arg(result.skipped).arg(result.failed));
     organizerItems_.clear();
     organizerTable_->setRowCount(0);
     ImageOrganizer::cleanupStaging();

@@ -709,22 +709,6 @@ OrganizeResult ImageOrganizer::executePlan(const QVector<OrganizeItem>& items, c
 {
     OrganizeResult result;
     QDir().mkpath(dstRoot);
-    result.logPath = QDir(dstRoot).filePath("整理日志_" + QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss") + ".csv");
-
-    QFile log(result.logPath);
-    QTextStream out;
-    if (log.open(QIODevice::WriteOnly | QIODevice::Text))
-    {
-        out.setDevice(&log);
-        out.setCodec("UTF-8");
-        out << "类型,机台,分类,源路径,目标路径,结果\n";
-    }
-
-    auto csv = [](const QString& value) {
-        QString v = value;
-        v.replace('"', "\"\"");
-        return "\"" + v + "\"";
-    };
 
     const bool moveMode = mode == "move";
     for (int i = 0; i < items.size(); ++i)
@@ -768,18 +752,12 @@ OrganizeResult ImageOrganizer::executePlan(const QVector<OrganizeItem>& items, c
             }
         }
 
-        if (log.isOpen())
-        {
-            out << csv(item.kind) << "," << csv(item.machine) << "," << csv(item.category) << ","
-                << csv(item.src) << "," << csv(item.dst) << "," << csv(outcome) << "\n";
-        }
         if (progress)
         {
             progress(i + 1, items.size(), item, outcome);
         }
     }
 
-    log.close();
     return result;
 }
 

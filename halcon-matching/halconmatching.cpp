@@ -5,7 +5,6 @@
 #include "settingsdialog.h"
 #include "loghighlighter.h"
 #include "imageorganizer.h"
-#include <QtCore/QBuffer>
 
 #include <windowsx.h>
 
@@ -1293,9 +1292,7 @@ QWidget* halconmatching::createTestPage()
         auto* first = testImageTable_->item(row, 0);
         if (!first) return;
         const QString path = first->data(Qt::UserRole).toString();
-        const QByteArray cached = rowPreviews_.value(QDir::fromNativeSeparators(path));
-        QImage preview;
-        if (!cached.isEmpty()) preview.loadFromData(cached);
+        const QImage preview = rowPreviews_.value(QDir::fromNativeSeparators(path));
         if (!preview.isNull()) testCanvas_->setImage(preview);
         else openTestImage(path);
     });
@@ -2391,7 +2388,6 @@ void halconmatching::appendTestLog(const QString& text)
 void halconmatching::clearResults()
 {
     rowPreviews_.clear();
-    previewOrder_.clear();
     if (!testImageTable_) return;
     for (int row = 0; row < testImageTable_->rowCount(); ++row)
     {
@@ -2436,21 +2432,8 @@ void halconmatching::updateImageRow(const QString& imagePath, const QString& res
     if (auto* item = testImageTable_->item(row, 4)) item->setText(elapsed);
     if (!preview.isNull())
     {
-        const QString key = QDir::fromNativeSeparators(imagePath);
-        // 压缩后再存，单张预览从几十 MB 降到几百 KB，可保留全部结果
-        QByteArray compressed;
-        QBuffer buffer(&compressed);
-        buffer.open(QIODevice::WriteOnly);
-        preview.save(&buffer, "JPG", 90);
-        buffer.close();
-        rowPreviews_[key] = compressed.isEmpty() ? QByteArray() : compressed;
-        previewOrder_.removeAll(key);
-        previewOrder_ << key;
-        // 仍保留上限，防止批量图片特别多时无限增长（约几百 MB）
-        while (previewOrder_.size() > 500)
-        {
-            rowPreviews_.remove(previewOrder_.takeFirst());
-        }
+        // 原图大小直接存，全部保留（图片很多时占用内存较大）
+        rowPreviews_[QDir::fromNativeSeparators(imagePath)] = preview;
     }
 }
 

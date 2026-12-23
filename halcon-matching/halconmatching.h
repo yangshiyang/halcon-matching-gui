@@ -249,7 +249,7 @@ private:
     QListWidget* createStepList_;
     QLabel* createProgressLabel_;
 
-    QHash<QString, QImage> rowPreviews_;
+    QHash<QString, QByteArray> rowPreviews_; // 压缩后的预览图，避免大量图片时占满内存
     QStringList previewOrder_;
     QPlainTextEdit* logView_;
     QDialog* logDialog_;

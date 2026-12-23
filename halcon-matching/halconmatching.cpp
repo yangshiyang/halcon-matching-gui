@@ -5,6 +5,7 @@
 #include "settingsdialog.h"
 #include "loghighlighter.h"
 #include "imageorganizer.h"
+#include <QtCore/QBuffer>
 
 #include <windowsx.h>
 
@@ -1292,7 +1293,10 @@ QWidget* halconmatching::createTestPage()
         auto* first = testImageTable_->item(row, 0);
         if (!first) return;
         const QString path = first->data(Qt::UserRole).toString();
-        if (rowPreviews_.contains(QDir::fromNativeSeparators(path))) testCanvas_->setImage(rowPreviews_.value(QDir::fromNativeSeparators(path)));
+        const QByteArray cached = rowPreviews_.value(QDir::fromNativeSeparators(path));
+        QImage preview;
+        if (!cached.isEmpty()) preview.loadFromData(cached);
+        if (!preview.isNull()) testCanvas_->setImage(preview);
         else openTestImage(path);
     });
 
@@ -2433,11 +2437,17 @@ void halconmatching::updateImageRow(const QString& imagePath, const QString& res
     if (!preview.isNull())
     {
         const QString key = QDir::fromNativeSeparators(imagePath);
-        rowPreviews_[key] = preview;
+        // 压缩后再存，单张预览从几十 MB 降到几百 KB，可保留全部结果
+        QByteArray compressed;
+        QBuffer buffer(&compressed);
+        buffer.open(QIODevice::WriteOnly);
+        preview.save(&buffer, "JPG", 90);
+        buffer.close();
+        rowPreviews_[key] = compressed.isEmpty() ? QByteArray() : compressed;
         previewOrder_.removeAll(key);
         previewOrder_ << key;
-        // 只缓存最近 20 张预览，批量匹配大量图片时控制内存
-        while (previewOrder_.size() > 20)
+        // 仍保留上限，防止批量图片特别多时无限增长（约几百 MB）
+        while (previewOrder_.size() > 500)
         {
             rowPreviews_.remove(previewOrder_.takeFirst());
         }

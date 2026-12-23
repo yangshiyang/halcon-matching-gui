@@ -32,6 +32,8 @@ struct TestParams
     QString profileId;
     double threshMin = 0, threshMax = 100;
     double openRadius = 15, closeRadius = 5;
+    double selectWidthMin = 0, selectWidthMax = 0;
+    double selectAreaMin = 0, selectAreaMax = 0;
     double scaleImageMult = 0, scaleImageAdd = 0;
     double row1 = 743.804, col1 = 634.732, row2 = 2215.710, col2 = 2408.170;
     double angleStartDeg = 0, angleExtentDeg = 90;
@@ -55,6 +57,8 @@ struct CreateParams
     QString modelPath;
     double threshMin = 0, threshMax = 100;
     double openRadius = 15, closeRadius = 5;
+    double selectWidthMin = 0, selectWidthMax = 0;
+    double selectAreaMin = 0, selectAreaMax = 0;
     double row1 = 0, col1 = 0, row2 = 20000, col2 = 20000;
     int modelNumLevels = 7;
     double modelAngleStartDeg = 0, modelAngleExtentDeg = 360;

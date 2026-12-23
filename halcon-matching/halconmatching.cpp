@@ -724,6 +724,23 @@ const ModelProfile& halconmatching::currentProfile() const
     return modelProfiles()[index];
 }
 
+// 更新当前测试目录并刷新图片列表。
+void halconmatching::updateTestDirectory(const QString& directory)
+{
+    const QString normalized = QDir::fromNativeSeparators(directory.trimmed());
+    if (normalized.isEmpty()) return;
+
+    if (auto* edit = qobject_cast<QLineEdit*>(testParams_.value("测试图片目录:")))
+    {
+        if (QDir::fromNativeSeparators(edit->text().trimmed()).compare(normalized, Qt::CaseInsensitive) != 0)
+        {
+            edit->setText(QDir::toNativeSeparators(normalized));
+        }
+    }
+
+    refreshImageList(normalized);
+}
+
 // 日志窗口标题栏拖动。
 bool halconmatching::eventFilter(QObject* watched, QEvent* event)
 {
@@ -1124,7 +1141,12 @@ QWidget* halconmatching::createTestPage()
         const QString dir = QFileDialog::getExistingDirectory(this, "选择测试图片目录", imageDir->text());
         if (dir.isEmpty()) return;
         imageDir->setText(QDir::toNativeSeparators(dir));
-        refreshImageList(dir);
+        updateTestDirectory(dir);
+    });
+    // 手动输入目录后按回车或失去焦点时刷新图片列表
+    connect(imageDir, &QLineEdit::editingFinished, this, [this, imageDir]() {
+        const QString dir = imageDir->text().trimmed();
+        if (!dir.isEmpty()) updateTestDirectory(dir);
     });
 
     // 三栏主体
@@ -1152,13 +1174,21 @@ QWidget* halconmatching::createTestPage()
     addParamRow(preGrid, 3, "闭运算半径 (Closing):", createNumber(5, 0, 500, 1));
     leftLayout->addWidget(preCard);
 
-    auto* scaleCard = createCard("2. 缩放图像参数 (scale_image)");
+    auto* regionCard = createCard("2. 区域筛选参数 (connection + select_shape)");
+    auto* regionGrid = createParamGrid(regionCard, 4);
+    addParamRow(regionGrid, 0, "宽度下限 (WidthMin):", createNumber(0, 0, 1000000000, 0));
+    addParamRow(regionGrid, 1, "宽度上限 (WidthMax):", createNumber(0, 0, 1000000000, 0));
+    addParamRow(regionGrid, 2, "面积下限 (AreaMin):", createNumber(0, 0, 1000000000, 0));
+    addParamRow(regionGrid, 3, "面积上限 (AreaMax):", createNumber(0, 0, 1000000000, 0));
+    leftLayout->addWidget(regionCard);
+
+    auto* scaleCard = createCard("3. 缩放图像参数 (scale_image)");
     auto* scaleGrid = createParamGrid(scaleCard, 2);
     addParamRow(scaleGrid, 0, "缩放倍数 (Mult):", createNumber(2, -100, 100, 3));
     addParamRow(scaleGrid, 1, "偏移量 (Add):", createNumber(0, -255, 255, 2));
     leftLayout->addWidget(scaleCard);
 
-    auto* matchCard = createCard("3. 形状匹配参数 (find_scaled_shape_model)");
+    auto* matchCard = createCard("4. 形状匹配参数 (find_scaled_shape_model)");
     auto* matchGrid = createParamGrid(matchCard, 9);
     addParamRow(matchGrid, 0, "起始角度 (AngleStart °):", createNumber(0, -360, 360, 1));
     addParamRow(matchGrid, 1, "角度范围 (AngleExtent °):", createNumber(90, 1, 360, 1));
@@ -1215,16 +1245,18 @@ QWidget* halconmatching::createTestPage()
     auto* filesCard = createCard("测试图片列表与结果 (单击图片直接显示)");
     auto* filesLayout = new QVBoxLayout(filesCard->content());
     filesLayout->setContentsMargins(0, 0, 0, 0);
-    testImageTable_ = new QTableWidget(0, 5, filesCard);
-    testImageTable_->setHorizontalHeaderLabels({ "序号", "产品名称", "结果", "分数", "耗时" });
+    testImageTable_ = new QTableWidget(0, 6, filesCard);
+    testImageTable_->setHorizontalHeaderLabels({ "序号", "产品名称", "结果", "分数", "尺度", "耗时" });
     testImageTable_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     testImageTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     testImageTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Fixed);
     testImageTable_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Fixed);
     testImageTable_->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Fixed);
+    testImageTable_->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Fixed);
     testImageTable_->setColumnWidth(2, 70);
     testImageTable_->setColumnWidth(3, 70);
     testImageTable_->setColumnWidth(4, 70);
+    testImageTable_->setColumnWidth(5, 70);
     testImageTable_->verticalHeader()->setVisible(false);
     testImageTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
     testImageTable_->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -1372,7 +1404,15 @@ QWidget* halconmatching::createCreatePage()
     addParamRow(preGrid, 3, "闭运算半径 (Closing):", createNumber(3.5, 0, 500, 1));
     leftLayout->addWidget(preCard);
 
-    auto* modelCard = createCard("2. 形状模板创建参数 (create_scaled_shape_model)");
+    auto* regionCard = createCard("2. 区域筛选参数 (connection + select_shape)");
+    auto* regionGrid = createParamGrid(regionCard, 4);
+    addParamRow(regionGrid, 0, "宽度下限 (WidthMin):", createNumber(0, 0, 1000000000, 0));
+    addParamRow(regionGrid, 1, "宽度上限 (WidthMax):", createNumber(0, 0, 1000000000, 0));
+    addParamRow(regionGrid, 2, "面积下限 (AreaMin):", createNumber(0, 0, 1000000000, 0));
+    addParamRow(regionGrid, 3, "面积上限 (AreaMax):", createNumber(0, 0, 1000000000, 0));
+    leftLayout->addWidget(regionCard);
+
+    auto* modelCard = createCard("3. 形状模板创建参数 (create_scaled_shape_model)");
     auto* modelGrid = createParamGrid(modelCard, 6);
     addParamRow(modelGrid, 0, "金字塔层数 (NumLevels):", createNumber(7, 1, 20, 0));
     addParamRow(modelGrid, 1, "起始角度 (AngleStart °):", createNumber(0, -360, 360, 1));
@@ -1384,7 +1424,7 @@ QWidget* halconmatching::createCreatePage()
     addParamRow(modelGrid, 5, "极性模式 (Metric):", metricCombo);
     leftLayout->addWidget(modelCard);
 
-    auto* actionCard = createCard("3. 创建执行控制");
+    auto* actionCard = createCard("4. 创建执行控制");
     auto* actionGrid = new QGridLayout(actionCard->content());
     actionGrid->setContentsMargins(10, 2, 10, 6);
     actionGrid->setSpacing(6);
@@ -1770,9 +1810,13 @@ void halconmatching::fillImageTable()
         scoreItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
         testImageTable_->setItem(row, 3, scoreItem);
 
+        auto* scaleItem = new QTableWidgetItem("-");
+        scaleItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        testImageTable_->setItem(row, 4, scaleItem);
+
         auto* elapsedItem = new QTableWidgetItem("-");
         elapsedItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        testImageTable_->setItem(row, 4, elapsedItem);
+        testImageTable_->setItem(row, 5, elapsedItem);
     }
     testImageTable_->setUpdatesEnabled(true);
 }
@@ -2223,6 +2267,10 @@ void halconmatching::buildModelDefaults(int modelIndex, QMap<QString, QVariant>&
     const QString kMaxGray = "灰度阈值上限 (MaxGray):";
     const QString kOpen = "开运算半径 (Opening):";
     const QString kClose = "闭运算半径 (Closing):";
+    const QString kWidthMin = "宽度下限 (WidthMin):";
+    const QString kWidthMax = "宽度上限 (WidthMax):";
+    const QString kAreaMin = "面积下限 (AreaMin):";
+    const QString kAreaMax = "面积上限 (AreaMax):";
     const QString kMult = "缩放倍数 (Mult):";
     const QString kAdd = "偏移量 (Add):";
     const QString kAngleStart = "起始角度 (AngleStart °):";
@@ -2245,6 +2293,10 @@ void halconmatching::buildModelDefaults(int modelIndex, QMap<QString, QVariant>&
     testDefaults[kMaxGray] = mp.testThreshMax;
     testDefaults[kOpen] = mp.testOpenRadius;
     testDefaults[kClose] = mp.testCloseRadius;
+    testDefaults[kWidthMin] = mp.selectWidthMin;
+    testDefaults[kWidthMax] = mp.selectWidthMax;
+    testDefaults[kAreaMin] = mp.selectAreaMin;
+    testDefaults[kAreaMax] = mp.selectAreaMax;
     testDefaults[kMult] = mp.scaleImageMult > 0 ? mp.scaleImageMult : 1;
     testDefaults[kAdd] = mp.scaleImageMult > 0 ? mp.scaleImageAdd : 0;
     testDefaults[kAngleStart] = mp.findAngleStartDeg;
@@ -2264,6 +2316,10 @@ void halconmatching::buildModelDefaults(int modelIndex, QMap<QString, QVariant>&
     createDefaults[kMaxGray] = mp.createThreshMax;
     createDefaults[kOpen] = mp.createOpenRadius;
     createDefaults[kClose] = mp.createCloseRadius;
+    createDefaults[kWidthMin] = mp.selectWidthMin;
+    createDefaults[kWidthMax] = mp.selectWidthMax;
+    createDefaults[kAreaMin] = mp.selectAreaMin;
+    createDefaults[kAreaMax] = mp.selectAreaMax;
     createDefaults[kCreateLevels] = mp.modelNumLevels;
     createDefaults[kAngleStart] = mp.modelAngleStartDeg;
     createDefaults[kAngleExtent] = mp.modelAngleExtentDeg;
@@ -2338,6 +2394,10 @@ TestParams halconmatching::readTestParams() const
     p.threshMax = paramValue("灰度阈值上限 (MaxGray):", 100);
     p.openRadius = paramValue("开运算半径 (Opening):", 15);
     p.closeRadius = paramValue("闭运算半径 (Closing):", 5);
+    p.selectWidthMin = paramValue("宽度下限 (WidthMin):", 0);
+    p.selectWidthMax = paramValue("宽度上限 (WidthMax):", 0);
+    p.selectAreaMin = paramValue("面积下限 (AreaMin):", 0);
+    p.selectAreaMax = paramValue("面积上限 (AreaMax):", 0);
     p.scaleImageMult = paramValue("缩放倍数 (Mult):", 1);
     p.scaleImageAdd = paramValue("偏移量 (Add):", 0);
     p.row1 = testRoiRow1_;
@@ -2419,7 +2479,7 @@ int halconmatching::findImageRow(const QString& imagePath) const
 
 // 更新图片结果表中的一行。
 void halconmatching::updateImageRow(const QString& imagePath, const QString& result, const QString& score,
-                                    const QString& elapsed, const QImage& preview)
+                                    const QString& scale, const QString& elapsed, const QImage& preview)
 {
     const int row = findImageRow(imagePath);
     if (row < 0) return;
@@ -2429,7 +2489,8 @@ void halconmatching::updateImageRow(const QString& imagePath, const QString& res
         item->setForeground(result == QString("成功") ? theme_.textSecondary : theme_.danger);
     }
     if (auto* item = testImageTable_->item(row, 3)) item->setText(score);
-    if (auto* item = testImageTable_->item(row, 4)) item->setText(elapsed);
+    if (auto* item = testImageTable_->item(row, 4)) item->setText(scale);
+    if (auto* item = testImageTable_->item(row, 5)) item->setText(elapsed);
     if (!preview.isNull())
     {
         // 原图大小直接存，全部保留（图片很多时占用内存较大）
@@ -2563,12 +2624,13 @@ void halconmatching::runTestSteps(int count)
                 if (r.matches.isEmpty())
                 {
                     matchFailed = true;
-                    updateImageRow(p.imagePath, "失败", "-", QString::number(testSession_.totalElapsedMs), r.preview);
+                    updateImageRow(p.imagePath, "失败", "-", "-", QString::number(testSession_.totalElapsedMs), r.preview);
                     appendTestLog("[匹配失败] 未找到满足条件的匹配目标。");
                 }
                 else
                 {
                     updateImageRow(p.imagePath, "成功", QString::number(r.matches.first().score, 'f', 4),
+                                   QString::number(r.matches.first().scale, 'f', 4),
                                    QString::number(testSession_.totalElapsedMs), r.preview);
                 }
             }
@@ -2681,14 +2743,15 @@ void halconmatching::runBatchMatch()
             if (last.matches.isEmpty())
             {
                 failCount++;
-                updateImageRow(file, "失败", "-", QString::number(sw.elapsed()), last.preview);
+                updateImageRow(file, "失败", "-", "-", QString::number(sw.elapsed()), last.preview);
                 appendTestLog(QString("[%1/%2] %3 -> [匹配失败] 未找到满足条件的匹配目标，耗时: %4 ms")
                     .arg(i + 1).arg(testImageTable_->rowCount()).arg(fileName).arg(sw.elapsed()));
             }
             else
             {
                 okCount++;
-                updateImageRow(file, "成功", QString::number(last.matches.first().score, 'f', 4), QString::number(sw.elapsed()), last.preview);
+                updateImageRow(file, "成功", QString::number(last.matches.first().score, 'f', 4),
+                               QString::number(last.matches.first().scale, 'f', 4), QString::number(sw.elapsed()), last.preview);
                 appendTestLog(QString("[%1/%2] %3 -> 匹配数: %4，耗时: %5 ms，最高分: %6")
                     .arg(i + 1).arg(testImageTable_->rowCount()).arg(fileName).arg(last.matches.size())
                     .arg(sw.elapsed()).arg(last.matches.first().score, 0, 'f', 4));
@@ -2697,7 +2760,7 @@ void halconmatching::runBatchMatch()
         catch (const std::exception& ex)
         {
             failCount++;
-            updateImageRow(file, "异常", "-", "-");
+            updateImageRow(file, "异常", "-", "-", "-");
             appendTestLog(QString("[错误] %1 匹配失败: %2").arg(QFileInfo(file).fileName(), QString::fromUtf8(ex.what())));
         }
     }
@@ -2723,6 +2786,10 @@ CreateParams halconmatching::readCreateParams() const
     p.threshMax = paramValueIn(createParams_, "灰度阈值上限 (MaxGray):", 100);
     p.openRadius = paramValueIn(createParams_, "开运算半径 (Opening):", 15);
     p.closeRadius = paramValueIn(createParams_, "闭运算半径 (Closing):", 3.5);
+    p.selectWidthMin = paramValueIn(createParams_, "宽度下限 (WidthMin):", 0);
+    p.selectWidthMax = paramValueIn(createParams_, "宽度上限 (WidthMax):", 0);
+    p.selectAreaMin = paramValueIn(createParams_, "面积下限 (AreaMin):", 0);
+    p.selectAreaMax = paramValueIn(createParams_, "面积上限 (AreaMax):", 0);
     p.row1 = createRoiRow1_;
     p.col1 = createRoiCol1_;
     p.row2 = createRoiRow2_;

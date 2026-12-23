@@ -8,14 +8,14 @@ ModelProfile buildModel4BackAl()
         p.id = "4"; p.displayName = "极柱背面Al";
         p.sourceFile = "模板匹配_铆压顶盖_极柱背面Al.hdev";
         p.trainImagePath = QString();
-        p.testImageDir = QString();
+        p.testImageDir = "F:/瑞德丰盖板六面检/铆压顶盖/图片/29265/极柱背面/模板匹配/photo";
         p.modelPath = QString();
         p.preprocess = "gray";
         p.directMatchOriginal = true;
         p.createThreshMin = 90; p.createThreshMax = 255; p.createOpenRadius = 4; p.createCloseRadius = 4;
         p.testThreshMin = 0; p.testThreshMax = 0; p.testOpenRadius = 0; p.testCloseRadius = 0;
         p.threshMin = 90; p.threshMax = 255;
-        p.selectFeatures = QStringList{ "width" }; p.selectMin = { 1000 }; p.selectMax = { 2000 };
+        p.selectWidthMin = 1000; p.selectWidthMax = 2000; p.selectAreaMin = 0; p.selectAreaMax = 0;
         p.closeMode = "rectangle"; p.closeRadius = 4; p.closeRectWidth = 4; p.closeRectHeight = 4;
         p.hasOpening = true; p.openMode = "rectangle"; p.openRadius = 4; p.openRectWidth = 4; p.openRectHeight = 4;
         p.fillUpCreate = false; p.fillUpTest = false;

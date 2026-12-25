@@ -7,6 +7,7 @@
 "name" = "铆压顶盖-极柱正面Lanmo"
 
 [model0.create]
+"最小对比度 (MinContrast):" = "3"
 "宽度下限 (WidthMin):" = "0"
 "宽度上限 (WidthMax):" = "0"
 "面积下限 (AreaMin):" = "600000"
@@ -52,6 +53,7 @@
 "name" = "铆压顶盖-极柱正面Cu"
 
 [model1.create]
+"最小对比度 (MinContrast):" = "2"
 "宽度下限 (WidthMin):" = "900"
 "宽度上限 (WidthMax):" = "2000"
 "面积下限 (AreaMin):" = "100000"
@@ -100,6 +102,7 @@
 "name" = "铆压顶盖-极柱正面Al"
 
 [model2.create]
+"最小对比度 (MinContrast):" = "3"
 "宽度下限 (WidthMin):" = "1000"
 "宽度上限 (WidthMax):" = "2000"
 "面积下限 (AreaMin):" = "0"
@@ -144,6 +147,7 @@
 "name" = "铆压顶盖-极柱背面Al"
 
 [model3.create]
+"最小对比度 (MinContrast):" = "3"
 "宽度下限 (WidthMin):" = "1000"
 "宽度上限 (WidthMax):" = "2000"
 "面积下限 (AreaMin):" = "0"
@@ -187,6 +191,7 @@
 "name" = "铆压顶盖-极柱背面Cu"
 
 [model4.create]
+"最小对比度 (MinContrast):" = "2"
 "宽度下限 (WidthMin):" = "1000"
 "宽度上限 (WidthMax):" = "2000"
 "面积下限 (AreaMin):" = "0"

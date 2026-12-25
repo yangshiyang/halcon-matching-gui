@@ -64,6 +64,7 @@ struct CreateParams
     double modelAngleStartDeg = 0, modelAngleExtentDeg = 360;
     double modelScaleMin = 0.93, modelScaleMax = 1.07;
     QString modelMetric = "use_polarity";
+    int modelMinContrast = 2;
 
     QString signature() const;
     QString signatureWithoutRoi() const;

@@ -358,7 +358,8 @@ QString CreateParams::signature() const
         fmt(selectWidthMin), fmt(selectWidthMax), fmt(selectAreaMin), fmt(selectAreaMax),
         fmt(row1), fmt(col1), fmt(row2), fmt(col2),
         QString::number(modelNumLevels), fmt(modelAngleStartDeg), fmt(modelAngleExtentDeg),
-        fmt(modelScaleMin), fmt(modelScaleMax), modelMetric }).join("|");
+        fmt(modelScaleMin), fmt(modelScaleMax), modelMetric,
+        QString::number(modelMinContrast) }).join("|");
 }
 
 // 不含 ROI 的创建参数签名。
@@ -368,7 +369,8 @@ QString CreateParams::signatureWithoutRoi() const
         fmt(threshMin), fmt(threshMax), fmt(openRadius), fmt(closeRadius),
         fmt(selectWidthMin), fmt(selectWidthMax), fmt(selectAreaMin), fmt(selectAreaMax),
         QString::number(modelNumLevels), fmt(modelAngleStartDeg), fmt(modelAngleExtentDeg),
-        fmt(modelScaleMin), fmt(modelScaleMax), modelMetric }).join("|");
+        fmt(modelScaleMin), fmt(modelScaleMax), modelMetric,
+        QString::number(modelMinContrast) }).join("|");
 }
 
 // ------------------- 步骤计划接口 -------------------
@@ -1023,7 +1025,7 @@ StepResult HalconPipeline::executeCreateStep(CreateSession& s, int step, const C
                                    HTuple(toRad(p.modelAngleStartDeg)), HTuple(toRad(p.modelAngleExtentDeg)),
                                    angleStep, HTuple(p.modelScaleMin), HTuple(p.modelScaleMax), scaleStep,
                                    optimization, HTuple(p.modelMetric.toUtf8().constData()),
-                                   buildTuple(profile.modelContrast), HTuple(profile.modelMinContrast),
+                                   buildTuple(profile.modelContrast), HTuple(p.modelMinContrast),
                                    &s.modelID);
 
             const QString modelDir = QFileInfo(p.modelPath).absolutePath();

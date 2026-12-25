@@ -1185,7 +1185,7 @@ QWidget* halconmatching::createTestPage()
     auto* scaleCard = createCard("3. 缩放图像参数 (scale_image)");
     auto* scaleGrid = createParamGrid(scaleCard, 2);
     addParamRow(scaleGrid, 0, "缩放倍数 (Mult):", createNumber(2, -100, 100, 3));
-    addParamRow(scaleGrid, 1, "偏移量 (Add):", createNumber(0, -255, 255, 2));
+    addParamRow(scaleGrid, 1, "偏移量 (Add):", createNumber(0, -1e12, 1e12, 2));
     leftLayout->addWidget(scaleCard);
 
     auto* matchCard = createCard("4. 形状匹配参数 (find_scaled_shape_model)");
@@ -1413,7 +1413,7 @@ QWidget* halconmatching::createCreatePage()
     leftLayout->addWidget(regionCard);
 
     auto* modelCard = createCard("3. 形状模板创建参数 (create_scaled_shape_model)");
-    auto* modelGrid = createParamGrid(modelCard, 6);
+    auto* modelGrid = createParamGrid(modelCard, 7);
     addParamRow(modelGrid, 0, "金字塔层数 (NumLevels):", createNumber(7, 1, 20, 0));
     addParamRow(modelGrid, 1, "起始角度 (AngleStart °):", createNumber(0, -360, 360, 1));
     addParamRow(modelGrid, 2, "角度范围 (AngleExtent °):", createNumber(360, 1, 360, 1));
@@ -1422,6 +1422,7 @@ QWidget* halconmatching::createCreatePage()
     auto* metricCombo = new QComboBox(modelCard);
     metricCombo->addItems({ "use_polarity", "ignore_color_polarity", "ignore_local_polarity" });
     addParamRow(modelGrid, 5, "极性模式 (Metric):", metricCombo);
+    addParamRow(modelGrid, 6, "最小对比度 (MinContrast):", createNumber(2, 0, 255, 0));
     leftLayout->addWidget(modelCard);
 
     auto* actionCard = createCard("4. 创建执行控制");
@@ -2286,6 +2287,7 @@ void halconmatching::buildModelDefaults(int modelIndex, QMap<QString, QVariant>&
     const QString kSavePath = "模板保存路径:";
     const QString kCreateLevels = "金字塔层数 (NumLevels):";
     const QString kMetric = "极性模式 (Metric):";
+    const QString kMinContrast = "最小对比度 (MinContrast):";
 
     // 测试页
     testDefaults[kImageDir] = mp.testImageDir;
@@ -2327,6 +2329,7 @@ void halconmatching::buildModelDefaults(int modelIndex, QMap<QString, QVariant>&
     createDefaults[kScaleMax] = mp.modelScaleMax;
     const QStringList metrics = { "use_polarity", "ignore_color_polarity", "ignore_local_polarity" };
     createDefaults[kMetric] = qMax(0, metrics.indexOf(mp.modelMetric));
+    createDefaults[kMinContrast] = mp.modelMinContrast;
 }
 
 // 从参数表读取数值。
@@ -2801,6 +2804,7 @@ CreateParams halconmatching::readCreateParams() const
     p.modelScaleMax = paramValueIn(createParams_, "最大尺度 (ScaleMax):", 1.07);
     p.modelMetric = paramTextIn(createParams_, "极性模式 (Metric):");
     if (p.modelMetric.isEmpty()) p.modelMetric = "use_polarity";
+    p.modelMinContrast = static_cast<int>(paramValueIn(createParams_, "最小对比度 (MinContrast):", 2));
     return p;
 }
 
